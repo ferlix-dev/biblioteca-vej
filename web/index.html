@@ -7,6 +7,7 @@
   <meta name="github-repository" content="ferlix-dev/biblioteca-vej">
   <title>Biblioteca VeJ</title>
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="datos.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -29,7 +30,10 @@
       <button class="tab active" data-tab="catalogo">Catálogo</button>
       <button class="tab" data-tab="propuestas">Propuestas</button>
       <button class="tab" data-tab="prestamos">Préstamos</button>
-      <a class="tab-link" id="github-link" href="https://github.com/ferlix-dev/biblioteca-vej" target="_blank" rel="noopener">Colaborar en GitHub ↗</a>
+      <div class="nav-actions">
+        <button class="btn-excel" id="btn-export-all" title="Descargar todo el catálogo en Excel con 3 hojas">📥 Descargar todo en Excel</button>
+        <a class="tab-link" id="github-link" href="https://github.com/ferlix-dev/biblioteca-vej" target="_blank" rel="noopener">Colaborar en GitHub ↗</a>
+      </div>
     </nav>
 
     <section id="panel-catalogo" class="panel">
@@ -42,6 +46,7 @@
         <label>Categoría
           <select id="catalog-category"><option value="">Todas</option></select>
         </label>
+        <button class="btn-excel-sub" id="btn-export-catalog" title="Descargar en Excel las fichas visibles del catálogo">📥 Exportar Catálogo</button>
       </div>
       <div id="catalog-list" class="grid"></div>
       <p id="catalog-empty" class="empty" hidden>No hay fichas que coincidan. Las propuestas aún no son libros adquiridos.</p>
@@ -57,6 +62,7 @@
         <label>Estado
           <select id="proposal-status"><option value="">Todos</option><option value="pendiente">Pendiente</option><option value="en_revision">En revisión</option><option value="aceptada">Aceptada</option><option value="rechazada">Rechazada</option><option value="adquirida">Adquirida</option></select>
         </label>
+        <button class="btn-excel-sub" id="btn-export-proposals" title="Descargar en Excel las propuestas visibles">📥 Exportar Propuestas</button>
       </div>
       <div id="proposal-list" class="grid"></div>
       <p id="proposal-empty" class="empty" hidden>No hay propuestas que coincidan.</p>
@@ -65,7 +71,10 @@
     <section id="panel-prestamos" class="panel" hidden>
       <div class="section-head">
         <div><p class="eyebrow dark">DISPONIBILIDAD</p><h2>Ejemplares y préstamos</h2></div>
-        <span class="count" id="loan-count"></span>
+        <div class="head-actions">
+          <span class="count" id="loan-count"></span>
+          <button class="btn-excel-sub" id="btn-export-loans" title="Descargar en Excel la lista de ejemplares y préstamos">📥 Exportar Préstamos</button>
+        </div>
       </div>
       <p class="privacy-note">Por privacidad, los préstamos se muestran con alias de socio, nunca con nombres personales.</p>
       <div id="loan-list" class="list-table"></div>
