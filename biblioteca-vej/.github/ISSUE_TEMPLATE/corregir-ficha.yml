@@ -1,0 +1,20 @@
+name: Corregir o completar una ficha
+description: Comunica un error o dato bibliográfico que falte.
+title: "[CORRECCIÓN] "
+body:
+  - type: input
+    id: identificador
+    attributes:
+      label: ID de la ficha (BIB/PROP/EJ)
+    validations:
+      required: true
+  - type: textarea
+    id: cambio
+    attributes:
+      label: Corrección propuesta
+    validations:
+      required: true
+  - type: input
+    id: fuente
+    attributes:
+      label: Fuente o referencia (opcional)

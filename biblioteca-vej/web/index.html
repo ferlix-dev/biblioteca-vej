@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Catálogo público de la Biblioteca VeJ, Valores en Juego.">
+  <meta name="github-repository" content="USUARIO/biblioteca-vej">
+  <title>Biblioteca VeJ</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="datos.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">VALORES EN JUEGO · BIBLIOTECA</p>
+      <h1>Biblioteca <span>VeJ</span></h1>
+      <p class="intro">Un espacio para descubrir historias, mundos, ideas y formas de jugar.</p>
+      <div class="stats" aria-label="Resumen del catálogo">
+        <div><strong id="stat-books">0</strong><span>fichas</span></div>
+        <div><strong id="stat-copies">0</strong><span>ejemplares</span></div>
+        <div><strong id="stat-proposals">0</strong><span>propuestas</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    <nav class="tabs" aria-label="Secciones">
+      <button class="tab active" data-tab="catalogo">Catálogo</button>
+      <button class="tab" data-tab="propuestas">Propuestas</button>
+      <button class="tab" data-tab="prestamos">Préstamos</button>
+      <a class="tab-link" id="github-link" href="https://github.com/" target="_blank" rel="noopener">Colaborar en GitHub ↗</a>
+    </nav>
+
+    <section id="panel-catalogo" class="panel">
+      <div class="section-head">
+        <div><p class="eyebrow dark">EXPLORA LA COLECCIÓN</p><h2>Catálogo</h2></div>
+        <span class="count" id="catalog-count"></span>
+      </div>
+      <div class="filters">
+        <label class="search">Buscar <input id="catalog-search" type="search" placeholder="Título, autor, saga…"></label>
+        <label>Categoría
+          <select id="catalog-category"><option value="">Todas</option></select>
+        </label>
+      </div>
+      <div id="catalog-list" class="grid"></div>
+      <p id="catalog-empty" class="empty" hidden>No hay fichas que coincidan. Las propuestas aún no son libros adquiridos.</p>
+    </section>
+
+    <section id="panel-propuestas" class="panel" hidden>
+      <div class="section-head">
+        <div><p class="eyebrow dark">LECTURAS POR INCORPORAR</p><h2>Propuestas</h2></div>
+        <span class="count" id="proposal-count"></span>
+      </div>
+      <div class="filters">
+        <label class="search">Buscar <input id="proposal-search" type="search" placeholder="Título, autor, saga…"></label>
+        <label>Estado
+          <select id="proposal-status"><option value="">Todos</option><option value="pendiente">Pendiente</option><option value="en_revision">En revisión</option><option value="aceptada">Aceptada</option><option value="rechazada">Rechazada</option><option value="adquirida">Adquirida</option></select>
+        </label>
+      </div>
+      <div id="proposal-list" class="grid"></div>
+      <p id="proposal-empty" class="empty" hidden>No hay propuestas que coincidan.</p>
+    </section>
+
+    <section id="panel-prestamos" class="panel" hidden>
+      <div class="section-head">
+        <div><p class="eyebrow dark">DISPONIBILIDAD</p><h2>Ejemplares y préstamos</h2></div>
+        <span class="count" id="loan-count"></span>
+      </div>
+      <p class="privacy-note">Por privacidad, los préstamos se muestran con alias de socio, nunca con nombres personales.</p>
+      <div id="loan-list" class="list-table"></div>
+      <p id="loan-empty" class="empty" hidden>Aún no hay ejemplares registrados.</p>
+    </section>
+
+    <aside class="contribute">
+      <div><p class="eyebrow">LA BIBLIOTECA LA HACEMOS ENTRE TODOS</p><h2>¿Qué te gustaría encontrar aquí?</h2><p>Propón una lectura o ayuda a completar el catálogo. Todas las aportaciones se revisan antes de publicarse.</p></div>
+      <a class="button" id="issue-link" href="https://github.com/" target="_blank" rel="noopener">Proponer una obra ↗</a>
+    </aside>
+  </main>
+
+  <footer><div class="wrap"><span>Biblioteca VeJ · Valores en Juego</span><span>Catálogo comunitario · Datos sujetos a revisión</span></div></footer>
+</body>
+</html>
