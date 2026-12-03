@@ -1,0 +1,371 @@
+from pathlib import Path
+import unicodedata
+import re
+import sys
+import yaml
+from difflib import SequenceMatcher
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def normalize_text(text):
+    if not text:
+        return ""
+    t = text.lower().strip()
+    t = "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn")
+    t = re.sub(r"[^\w\s]", " ", t)
+    t = re.sub(r"^(el|la|los|las|un|una|unos|unas|the)\s+", "", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+def text_similarity(a, b):
+    na, nb = normalize_text(a), normalize_text(b)
+    if not na or not nb:
+        return 0.0
+    if na == nb:
+        return 1.0
+    return SequenceMatcher(None, na, nb).ratio()
+
+def load_existing_records():
+    records = []
+    for folder, kind in [(ROOT / "propuestas", "propuesta"), (ROOT / "catalogo", "libro")]:
+        if not folder.exists():
+            continue
+        for p in folder.glob("*.md"):
+            if p.name.lower() == "readme.md":
+                continue
+            raw = p.read_text(encoding="utf-8")
+            m = re.match(r"\A---\s*\n(.*?)\n---\s*(?:\n(.*))?\Z", raw, re.S)
+            if not m:
+                continue
+            try:
+                data = yaml.safe_load(m.group(1)) or {}
+            except Exception:
+                continue
+            data["_path"] = str(p.relative_to(ROOT))
+            data["_id"] = data.get("id") or p.stem
+            data["_kind"] = kind
+            records.append(data)
+    return records
+
+def check_duplicates(titulo, autor, existing_records):
+    matches = []
+    norm_tit = normalize_text(titulo)
+    for rec in existing_records:
+        rec_tit = rec.get("titulo", "")
+        rec_aut = rec.get("autor", "")
+        if isinstance(rec_aut, list):
+            rec_aut = ", ".join(str(x) for x in rec_aut if x)
+        else:
+            rec_aut = str(rec_aut or "")
+
+        norm_rec_tit = normalize_text(rec_tit)
+        sim_tit = text_similarity(titulo, rec_tit)
+        sim_aut = text_similarity(autor, rec_aut)
+
+        # Criterio de duplicado:
+        # 1. Título normalizado idéntico
+        # 2. O título muy similar (>=0.85) y autor coincidente/similar (>=0.6)
+        # 3. O título idéntico y autor no especificado
+        is_dup = False
+        reasons = []
+        if norm_tit == norm_rec_tit and norm_tit:
+            is_dup = True
+            reasons.append("Título idéntico")
+        elif sim_tit >= 0.85:
+            if not autor or not rec_aut or sim_aut >= 0.6:
+                is_dup = True
+                reasons.append(f"Título muy similar ({int(sim_tit*100)}%)")
+
+        if is_dup:
+            matches.append({
+                "id": rec["_id"],
+                "titulo": rec_tit,
+                "autor": rec_aut,
+                "kind": rec["_kind"],
+                "path": rec["_path"],
+                "sim_tit": sim_tit,
+                "sim_aut": sim_aut,
+                "reasons": reasons
+            })
+    return matches
+
+def parse_issue_sections(body):
+    sections = {}
+    current_key = None
+    lines = []
+    for line in body.splitlines():
+        header_match = re.match(r"^###\s+(.*)$", line.strip())
+        if header_match:
+            if current_key:
+                sections[current_key] = "\n".join(lines).strip()
+            current_key = header_match.group(1).strip()
+            lines = []
+        else:
+            lines.append(line)
+    if current_key:
+        sections[current_key] = "\n".join(lines).strip()
+    return sections
+
+def clean_field(val):
+    if not val:
+        return ""
+    v = val.strip()
+    if v in ("_No response_", "None", "null", "N/A", "n/a"):
+        return ""
+    return v
+
+def parse_proposals_from_issue(body):
+    sections = parse_issue_sections(body)
+    
+    # Extraer campos globales comunes
+    motivo = ""
+    for k, v in sections.items():
+        if "por qué" in k.lower() or "motivo" in k.lower():
+            motivo = clean_field(v)
+            break
+
+    observaciones = ""
+    for k, v in sections.items():
+        if "observaci" in k.lower():
+            observaciones = clean_field(v)
+            break
+
+    edicion = ""
+    for k, v in sections.items():
+        if "edición" in k.lower() or "edicion" in k.lower() or "isbn" in k.lower():
+            edicion = clean_field(v)
+            break
+
+    proposals = []
+
+    # Caso 1: Nuevo formato de listado estructurado ("Listado de obras propuestas" o similar)
+    obras_text = ""
+    for k, v in sections.items():
+        if "listado" in k.lower() or "obras" in k.lower() or "propuestas" in k.lower():
+            obras_text = clean_field(v)
+            break
+
+    if obras_text:
+        for line in obras_text.splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            # Quitar viñetas o numeraciones iniciales: "- ", "* ", "1. "
+            line = re.sub(r"^[-*]\s+|\d+\.\s+", "", line).strip()
+            if not line:
+                continue
+
+            # Separar por tuberías '|'
+            if "|" in line:
+                parts = [p.strip() for p in line.split("|")]
+                titulo = parts[0] if len(parts) > 0 else ""
+                autor = parts[1] if len(parts) > 1 else ""
+                categoria = parts[2] if len(parts) > 2 else "Otros"
+                saga = parts[3] if len(parts) > 3 else ""
+                volumen = None
+                if len(parts) > 4 and parts[4]:
+                    vol_m = re.search(r"\d+", parts[4])
+                    if vol_m:
+                        volumen = int(vol_m.group())
+            else:
+                # Separar por guión o guión largo " - "
+                parts = [p.strip() for p in re.split(r"\s+[-—]\s+", line)]
+                titulo = parts[0] if len(parts) > 0 else line
+                autor = parts[1] if len(parts) > 1 else ""
+                categoria = parts[2] if len(parts) > 2 else "Otros"
+                saga = ""
+                volumen = None
+
+            if titulo:
+                proposals.append({
+                    "titulo": titulo,
+                    "autor": autor,
+                    "categoria": categoria or "Otros",
+                    "saga": saga,
+                    "volumen": volumen,
+                    "motivo": motivo,
+                    "observaciones": observaciones,
+                    "isbn_referencia": edicion
+                })
+
+    # Caso 2: Formato clásico individual (un único libro con campos "Título", "Autoría", etc.)
+    if not proposals:
+        titulo = ""
+        autor = ""
+        categoria = "Otros"
+        saga = ""
+        volumen = None
+
+        for k, v in sections.items():
+            kl = k.lower()
+            if "título" in kl or "titulo" in kl:
+                titulo = clean_field(v)
+            elif "autor" in kl:
+                autor = clean_field(v)
+            elif "categoría" in kl or "categoria" in kl:
+                c = clean_field(v)
+                if c:
+                    categoria = c
+            elif "saga" in kl:
+                saga = clean_field(v)
+            elif "volumen" in kl or "orden" in kl:
+                vm = re.search(r"\d+", clean_field(v))
+                if vm:
+                    volumen = int(vm.group())
+
+        if titulo:
+            proposals.append({
+                "titulo": titulo,
+                "autor": autor,
+                "categoria": categoria,
+                "saga": saga,
+                "volumen": volumen,
+                "motivo": motivo,
+                "observaciones": observaciones,
+                "isbn_referencia": edicion
+            })
+
+    return proposals
+
+def get_next_proposal_id():
+    prop_dir = ROOT / "propuestas"
+    max_num = 0
+    if prop_dir.exists():
+        for p in prop_dir.glob("PROP-*.md"):
+            m = re.match(r"^PROP-(\d{4})\.md$", p.name)
+            if m:
+                num = int(m.group(1))
+                if num > max_num:
+                    max_num = num
+    return max_num
+
+def create_proposal_file(prop_data, prop_id, propuesto_por, fecha_propuesta):
+    autores = []
+    if prop_data.get("autor"):
+        parts = re.split(r",\s*|\s+y\s+", str(prop_data["autor"]))
+        autores = [p.strip() for p in parts if p.strip()]
+    if not autores:
+        autores = ["Desconocido"]
+
+    frontmatter = {
+        "id": prop_id,
+        "titulo": str(prop_data.get("titulo", "")),
+        "autor": autores,
+        "otros_responsables": [],
+        "tipo_documento": "Novela",
+        "categoria": prop_data.get("categoria") or "Otros",
+        "generos": [],
+        "tematicas": [],
+        "saga": prop_data.get("saga") or "",
+        "numero_orden": prop_data.get("volumen"),
+        "volumen": prop_data.get("volumen"),
+        "idioma": "",
+        "propuesto_por": propuesto_por or "",
+        "fecha_propuesta": str(fecha_propuesta),
+        "prioridad": "sin_valorar",
+        "estado": "pendiente",
+        "isbn_referencia": prop_data.get("isbn_referencia") or ""
+    }
+
+    yaml_str = yaml.safe_dump(frontmatter, allow_unicode=True, sort_keys=False).strip()
+    motivo = prop_data.get("motivo") or "Propuesta de adquisición."
+    observaciones = prop_data.get("observaciones") or ""
+
+    content = f"---\n{yaml_str}\n---\n\n## Motivo de la propuesta\n\n{motivo}\n\n## Observaciones\n\n{observaciones}\n"
+    file_path = ROOT / "propuestas" / f"{prop_id}.md"
+    file_path.write_text(content, encoding="utf-8")
+    return file_path
+
+def main():
+    import argparse
+    from datetime import date
+
+    parser = argparse.ArgumentParser(description="Procesar propuestas desde GitHub Issues")
+    parser.add_argument("--issue-file", required=True, help="Ruta al archivo con el cuerpo del issue")
+    parser.add_argument("--user", default="Anónimo", help="Usuario de GitHub que abrió el issue")
+    parser.add_argument("--number", default="0", help="Número del issue")
+    parser.add_argument("--force", action="store_true", help="Forzar creación incluso si hay duplicados")
+    parser.add_argument("--comment-file", default="issue_comment.md", help="Archivo donde escribir el comentario para el issue")
+    args = parser.parse_args()
+
+    issue_path = Path(args.issue_file)
+    if not issue_path.exists():
+        sys.exit(f"No existe el archivo de issue: {issue_path}")
+
+    body = issue_path.read_text(encoding="utf-8")
+    proposals = parse_proposals_from_issue(body)
+
+    comment_path = Path(args.comment_file)
+
+    if not proposals:
+        msg = (
+            "### ❌ No se detectaron obras en la propuesta\n\n"
+            "No se ha podido extraer ninguna obra del formulario. "
+            "Asegúrate de indicar al menos el **Título** y la **Autoría** siguiendo el formato indicado."
+        )
+        comment_path.write_text(msg, encoding="utf-8")
+        print("STATUS=error")
+        return
+
+    existing = load_existing_records()
+
+    all_duplicates = []
+    for prop in proposals:
+        dups = check_duplicates(prop["titulo"], prop.get("autor", ""), existing)
+        if dups:
+            all_duplicates.append({"prop": prop, "duplicates": dups})
+
+    today = date.today().isoformat()
+
+    if all_duplicates and not args.force:
+        dup_lines = []
+        for item in all_duplicates:
+            p = item["prop"]
+            dup_lines.append(f"- **{p['titulo']}** ({p.get('autor') or 'Autor no indicado'}):")
+            for d in item["duplicates"]:
+                reasons = ", ".join(d["reasons"])
+                dup_lines.append(f"  - Coincide con `{d['id']}`: *{d['titulo']}* ({d.get('autor', 'Desconocido')}) — [{reasons}]")
+
+        msg = (
+            "### ⚠️ Posible propuesta duplicada detectada\n\n"
+            "Durante la verificación automática se han detectado coincidencias con obras que ya existen en el catálogo o en propuestas previas:\n\n"
+            + "\n".join(dup_lines) + "\n\n"
+            "*(Para evitar duplicados involuntarios, la publicación automática se ha pausado. "
+            "Un moderador puede revisar este issue y añadir la etiqueta `aceptada` para forzar su incorporación si se trata de una edición distinta o entrega diferente).*"
+        )
+        comment_path.write_text(msg, encoding="utf-8")
+        print("STATUS=needs_moderation")
+        return
+
+    # Si no hay duplicados o se forzó con etiqueta
+    next_num = get_next_proposal_id()
+    created = []
+    for prop in proposals:
+        next_num += 1
+        prop_id = f"PROP-{next_num:04d}"
+        create_proposal_file(prop, prop_id, args.user, today)
+        created.append((prop_id, prop))
+
+    # Regenerar datos de la web
+    import subprocess
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "generar_web.py")], check=True)
+
+    rows = []
+    for pid, p in created:
+        rows.append(f"| `{pid}` | **{p['titulo']}** | {p.get('autor', '—')} | {p.get('categoria', 'Otros')} |")
+
+    override_note = "\n\n*(Aprobado con etiqueta de moderación)*" if (all_duplicates and args.force) else ""
+
+    msg = (
+        "### ✅ ¡Propuesta incorporada con éxito!\n\n"
+        f"Muchas gracias @{args.user} por colaborar con la Biblioteca VeJ. Se han generado las siguientes fichas en el catálogo de propuestas:\n\n"
+        "| ID | Título | Autoría | Categoría |\n"
+        "|---|---|---|---|\n"
+        + "\n".join(rows) +
+        override_note +
+        "\n\nLos cambios ya están integrados y la web se actualizará en unos minutos."
+    )
+    comment_path.write_text(msg, encoding="utf-8")
+    print(f"STATUS=created\nCREATED_COUNT={len(created)}")
+
+if __name__ == "__main__":
+    main()

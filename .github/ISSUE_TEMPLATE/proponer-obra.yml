@@ -1,58 +1,43 @@
 name: Nueva propuesta de adquisición
-description: Sugiere un libro, cómic, manga u otro recurso para la biblioteca.
+description: Sugiere una o varias obras (libros, cómics, sagas, rol...) para la biblioteca.
 title: "[PROPUESTA] "
 body:
   - type: markdown
     attributes:
-      value: "Comprueba antes si la obra ya aparece en el catálogo o en las propuestas."
-  - type: input
-    id: titulo
+      value: |
+        ### ¡Bienvenido!
+        Puedes proponer **una o varias obras** en este mismo formulario.
+        Comprueba antes si la obra ya aparece en el catálogo web o en propuestas previas.
+  - type: textarea
+    id: obras
     attributes:
-      label: Título
-      placeholder: Título de la obra o volumen
+      label: Obras propuestas (una por línea)
+      description: |
+        Escribe cada obra en una línea con el formato:
+        `Título | Autoría | Categoría | Saga (opcional) | Volumen (opcional)`
+
+        *Categorías:* Ciencia ficción, Fantasía, Cómic y novela gráfica, Terror, Juegos y rol, Historia y mitología, Divulgación y ensayo, Otros.
+
+        **Ejemplos:**
+        - El nombre del viento | Patrick Rothfuss | Fantasía | Crónica del Asesino de Reyes | 1
+        - El temor de un hombre sabio | Patrick Rothfuss | Fantasía | Crónica del Asesino de Reyes | 2
+        - Maus | Art Spiegelman | Cómic y novela gráfica
+      placeholder: |
+        Título | Autor | Categoría | Saga (opcional) | Volumen (opcional)
     validations:
       required: true
-  - type: input
-    id: autor
+  - type: textarea
+    id: motivo
     attributes:
-      label: Autoría
+      label: ¿Por qué propones estas obras?
+      description: Interés para la asociación, temática, utilidad, etc.
     validations:
       required: true
-  - type: dropdown
-    id: categoria
-    attributes:
-      label: Categoría
-      options:
-        - Ciencia ficción
-        - Fantasía
-        - Cómic y novela gráfica
-        - Terror
-        - Juegos y rol
-        - Historia y mitología
-        - Divulgación y ensayo
-        - Otros
-    validations:
-      required: true
-  - type: input
-    id: saga
-    attributes:
-      label: Saga o colección (si procede)
-  - type: input
-    id: volumen
-    attributes:
-      label: Número de volumen/orden (si se conoce)
   - type: input
     id: edicion
     attributes:
       label: ISBN, editorial o edición recomendada (opcional)
   - type: textarea
-    id: motivo
-    attributes:
-      label: ¿Por qué propones esta obra?
-      description: Interés para la asociación, temática, utilidad, etc.
-    validations:
-      required: true
-  - type: textarea
     id: observaciones
     attributes:
-      label: Observaciones adicionales
+      label: Observaciones adicionales (opcional)

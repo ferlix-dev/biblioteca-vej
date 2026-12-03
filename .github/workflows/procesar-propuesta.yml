@@ -1,0 +1,98 @@
+name: Procesar propuesta desde Issue
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  procesar:
+    if: >
+      contains(github.event.issue.title, '[PROPUESTA]') &&
+      (github.event.action == 'opened' || (github.event.action == 'labeled' && (github.event.label.name == 'aceptada' || github.event.label.name == 'aprobada')))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Guardar contenido del issue
+        run: |
+          cat << 'EOF' > issue_body.md
+          ${{ github.event.issue.body }}
+          EOF
+
+      - name: Analizar y procesar propuesta
+        id: procesador
+        run: |
+          FORCE_FLAG=""
+          if [ "${{ github.event.action }}" = "labeled" ]; then
+            FORCE_FLAG="--force"
+          fi
+          python scripts/procesar_issue.py \
+            --issue-file issue_body.md \
+            --user "${{ github.event.issue.user.login }}" \
+            --number "${{ github.event.issue.number }}" \
+            --comment-file comment.md \
+            $FORCE_FLAG > proc_output.txt
+
+          cat proc_output.txt
+          STATUS=$(grep "^STATUS=" proc_output.txt | cut -d'=' -f2)
+          echo "status=$STATUS" >> $GITHUB_OUTPUT
+
+      - name: Publicar comentario en el Issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const comment = fs.readFileSync('comment.md', 'utf8');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: comment
+            });
+
+      - name: Añadir etiqueta de duplicado si requiere moderación
+        if: steps.procesador.outputs.status == 'needs_moderation'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              labels: ['posible-duplicado']
+            });
+
+      - name: Hacer commit de las nuevas propuestas y actualizar web
+        if: steps.procesador.outputs.status == 'created'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add propuestas/ web/datos.js
+          git commit -m "feat(propuestas): incorporar propuesta de issue #${{ github.event.issue.number }}"
+          git push origin main
+
+      - name: Cerrar Issue completado
+        if: steps.procesador.outputs.status == 'created'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: 'closed',
+              state_reason: 'completed'
+            });validar

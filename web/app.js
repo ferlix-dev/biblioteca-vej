@@ -35,7 +35,8 @@
   }));
   ["catalog-search","catalog-category"].forEach(id=>$(id).addEventListener("input",renderBooks));
   ["proposal-search","proposal-status"].forEach(id=>$(id).addEventListener("input",renderProposals));
-  const repo=(document.querySelector('meta[name="github-repository"]')||{}).content;
+  const metaRepo = (document.querySelector('meta[name="github-repository"]') || {}).content;
+  const repo = (metaRepo && !metaRepo.includes("USUARIO")) ? metaRepo : "ferlix-dev/biblioteca-vej";
   if(repo){$("github-link").href=`https://github.com/${repo}`;$("issue-link").href=`https://github.com/${repo}/issues/new?template=proponer-obra.yml`;}
   renderBooks();renderProposals();renderLoans();
 })();
