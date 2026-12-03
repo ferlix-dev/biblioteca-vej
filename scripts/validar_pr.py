@@ -4,6 +4,8 @@ import sys
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from clasificacion import OFFICIAL_CATEGORIES, OFFICIAL_GENRES, OFFICIAL_THEMES
 
 def get_changed_files():
     if len(sys.argv) > 1:
@@ -60,6 +62,20 @@ def main():
         for req in ("titulo", "autor", "categoria"):
             if not data.get(req):
                 errors.append(f"Falta el campo obligatorio '{req}' en '{f}'.")
+
+        cat = data.get("categoria")
+        if cat and cat not in OFFICIAL_CATEGORIES:
+            errors.append(f"Categoría no oficial '{cat}' en '{f}'. Debe ser una de: {', '.join(OFFICIAL_CATEGORIES)}.")
+
+        gens = data.get("generos") or []
+        for g in gens:
+            if g not in OFFICIAL_GENRES:
+                errors.append(f"Género no oficial '{g}' en '{f}'. Debe pertenecer a clasificacion/generos.yml.")
+
+        tems = data.get("tematicas") or []
+        for t in tems:
+            if t not in OFFICIAL_THEMES:
+                errors.append(f"Temática no oficial '{t}' en '{f}'. Debe pertenecer a clasificacion/tematicas.yml.")
 
     if errors:
         print("\nErrores de validación encontrados:")

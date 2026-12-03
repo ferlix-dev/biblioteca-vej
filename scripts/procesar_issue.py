@@ -6,6 +6,8 @@ import yaml
 from difflib import SequenceMatcher
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from clasificacion import normalizar_categoria, inferir_generos_y_tematicas
 
 def normalize_text(text):
     if not text:
@@ -250,15 +252,19 @@ def create_proposal_file(prop_data, prop_id, propuesto_por, fecha_propuesta):
     if not autores:
         autores = ["Desconocido"]
 
+    cat_oficial = normalizar_categoria(prop_data.get("categoria"))
+    prop_data["categoria"] = cat_oficial
+    gens, tems = inferir_generos_y_tematicas(prop_data)
+
     frontmatter = {
         "id": prop_id,
         "titulo": str(prop_data.get("titulo", "")),
         "autor": autores,
         "otros_responsables": [],
         "tipo_documento": "Novela",
-        "categoria": prop_data.get("categoria") or "Otros",
-        "generos": [],
-        "tematicas": [],
+        "categoria": cat_oficial,
+        "generos": gens,
+        "tematicas": tems,
         "saga": prop_data.get("saga") or "",
         "numero_orden": prop_data.get("volumen"),
         "volumen": prop_data.get("volumen"),
@@ -403,4 +409,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    
