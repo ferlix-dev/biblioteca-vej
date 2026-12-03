@@ -15,6 +15,7 @@ body:
       description: |
         Escribe cada obra en una línea con el formato:
         `Título | Autoría | Categoría | Saga (opcional) | Volumen (opcional)`
+        *(También puedes arrastrar y adjuntar un archivo `.xlsx` o `.csv` con estas columnas en este cuadro o en Observaciones).*
 
         *Categorías:* Ciencia ficción, Fantasía, Cómic y novela gráfica, Terror, Juegos y rol, Historia y mitología, Divulgación y ensayo, Otros.
 
