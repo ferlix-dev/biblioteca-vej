@@ -2,7 +2,7 @@ name: Procesar propuesta desde Issue
 
 on:
   issues:
-    types: [opened, labeled]
+    types: [opened, labeled, reopened]
 
 permissions:
   contents: write
@@ -12,7 +12,7 @@ jobs:
   procesar:
     if: >
       contains(github.event.issue.title, '[PROPUESTA]') &&
-      (github.event.action == 'opened' || (github.event.action == 'labeled' && (github.event.label.name == 'aceptada' || github.event.label.name == 'aprobada')))
+      (github.event.action == 'opened' || github.event.action == 'reopened' || (github.event.action == 'labeled' && (github.event.label.name == 'aceptada' || github.event.label.name == 'aprobada')))
     runs-on: ubuntu-latest
     steps:
       - name: Descargar repositorio
