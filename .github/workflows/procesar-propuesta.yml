@@ -85,7 +85,7 @@ jobs:
           git push origin main
 
       - name: Cerrar Issue completado
-        if: steps.procesador.outputs.status == 'created'
+        if: steps.procesador.outputs.status == 'created' || steps.procesador.outputs.status == 'all_duplicates'
         uses: actions/github-script@v7
         with:
           script: |

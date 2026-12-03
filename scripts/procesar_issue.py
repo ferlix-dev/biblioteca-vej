@@ -154,6 +154,10 @@ def parse_proposals_from_issue(body):
             if not line:
                 continue
 
+            # Ignorar líneas que sean solo archivos adjuntos o imágenes
+            if re.match(r"^!?\[.*?\]\(https?://\S+\)$", line) or re.match(r"^<img\s+.*?>$", line):
+                continue
+
             # Separar por tuberías '|'
             if "|" in line:
                 parts = [p.strip() for p in line.split("|")]
@@ -308,38 +312,50 @@ def main():
 
     existing = load_existing_records()
 
-    all_duplicates = []
+    valid_proposals = []
+    discarded_duplicates = []
+
     for prop in proposals:
         dups = check_duplicates(prop["titulo"], prop.get("autor", ""), existing)
-        if dups:
-            all_duplicates.append({"prop": prop, "duplicates": dups})
+        if dups and not args.force:
+            discarded_duplicates.append({"prop": prop, "duplicates": dups})
+        else:
+            valid_proposals.append(prop)
+            # Evitar duplicados dentro del mismo lote
+            existing.append({
+                "_id": "LOTE",
+                "titulo": prop["titulo"],
+                "autor": prop.get("autor", ""),
+                "_kind": "propuesta",
+                "_path": ""
+            })
 
     today = date.today().isoformat()
 
-    if all_duplicates and not args.force:
+    # Caso 1: Todas las obras eran duplicadas
+    if not valid_proposals:
         dup_lines = []
-        for item in all_duplicates:
+        for item in discarded_duplicates:
             p = item["prop"]
             dup_lines.append(f"- **{p['titulo']}** ({p.get('autor') or 'Autor no indicado'}):")
             for d in item["duplicates"]:
                 reasons = ", ".join(d["reasons"])
-                dup_lines.append(f"  - Coincide con `{d['id']}`: *{d['titulo']}* ({d.get('autor', 'Desconocido')}) — [{reasons}]")
+                dup_lines.append(f"  - Ya existe como `{d['id']}`: *{d['titulo']}* ({d.get('autor', 'Desconocido')}) — [{reasons}]")
 
         msg = (
-            "### ⚠️ Posible propuesta duplicada detectada\n\n"
-            "Durante la verificación automática se han detectado coincidencias con obras que ya existen en el catálogo o en propuestas previas:\n\n"
+            "### ℹ️ Propuestas ya existentes (descartadas)\n\n"
+            f"Hola @{args.user}, todas las obras sugeridas en esta solicitud ya figuran en la biblioteca o en propuestas anteriores:\n\n"
             + "\n".join(dup_lines) + "\n\n"
-            "*(Para evitar duplicados involuntarios, la publicación automática se ha pausado. "
-            "Un moderador puede revisar este issue y añadir la etiqueta `aceptada` para forzar su incorporación si se trata de una edición distinta o entrega diferente).*"
+            "Por este motivo, no ha sido necesario crear nuevas fichas. ¡Muchas gracias por tu aportación!"
         )
         comment_path.write_text(msg, encoding="utf-8")
-        print("STATUS=needs_moderation")
+        print("STATUS=all_duplicates")
         return
 
-    # Si no hay duplicados o se forzó con etiqueta
+    # Caso 2: Hay al menos una obra válida (se crean las válidas y se descartan los duplicados)
     next_num = get_next_proposal_id()
     created = []
-    for prop in proposals:
+    for prop in valid_proposals:
         next_num += 1
         prop_id = f"PROP-{next_num:04d}"
         create_proposal_file(prop, prop_id, args.user, today)
@@ -353,7 +369,24 @@ def main():
     for pid, p in created:
         rows.append(f"| `{pid}` | **{p['titulo']}** | {p.get('autor', '—')} | {p.get('categoria', 'Otros')} |")
 
-    override_note = "\n\n*(Aprobado con etiqueta de moderación)*" if (all_duplicates and args.force) else ""
+    dup_section = ""
+    if discarded_duplicates:
+        dup_lines = []
+        for item in discarded_duplicates:
+            p = item["prop"]
+            dup_lines.append(f"- **{p['titulo']}** ({p.get('autor') or 'Autor no indicado'}):")
+            for d in item["duplicates"]:
+                reasons = ", ".join(d["reasons"])
+                dup_lines.append(f"  - Ya existe como `{d['id']}`: *{d['titulo']}* ({d.get('autor', 'Desconocido')}) — [{reasons}]")
+
+        dup_section = (
+            "\n\n---\n\n"
+            "### ℹ️ Obras omitidas por estar ya en el catálogo\n"
+            "Las siguientes obras se han descartado automáticamente al estar registradas previamente:\n\n"
+            + "\n".join(dup_lines)
+        )
+
+    override_note = "\n\n*(Aprobado con etiqueta de moderación)*" if args.force else ""
 
     msg = (
         "### ✅ ¡Propuesta incorporada con éxito!\n\n"
@@ -361,6 +394,7 @@ def main():
         "| ID | Título | Autoría | Categoría |\n"
         "|---|---|---|---|\n"
         + "\n".join(rows) +
+        dup_section +
         override_note +
         "\n\nLos cambios ya están integrados y la web se actualizará en unos minutos."
     )
@@ -369,3 +403,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
