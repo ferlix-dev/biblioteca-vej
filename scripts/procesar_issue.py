@@ -115,6 +115,78 @@ def clean_field(val):
         return ""
     return v
 
+def extract_rows_from_file(file_path, motivo, observaciones, edicion):
+    p_path = Path(file_path)
+    proposals = []
+    rows = []
+    
+    if p_path.suffix.lower() == ".csv":
+        import csv
+        text = p_path.read_text(encoding="utf-8-sig", errors="replace")
+        delim = ";" if text.count(";") > text.count(",") else ","
+        reader = csv.reader(text.splitlines(), delimiter=delim)
+        rows = [r for r in reader if any(str(cell).strip() for cell in r)]
+    elif p_path.suffix.lower() in (".xlsx", ".xlsm"):
+        import openpyxl
+        wb = openpyxl.load_workbook(p_path, data_only=True)
+        ws = wb.active
+        raw_rows = list(ws.iter_rows(values_only=True))
+        rows = [r for r in raw_rows if any(str(cell or "").strip() for cell in r)]
+
+    if not rows or len(rows) < 2:
+        return []
+
+    headers = [normalize_text(str(h or "")) for h in rows[0]]
+    idx_map = {}
+    for i, h in enumerate(headers):
+        if "titul" in h or "title" in h or "obra" in h:
+            idx_map["titulo"] = i
+        elif "autor" in h or "author" in h:
+            idx_map["autor"] = i
+        elif "categ" in h:
+            idx_map["categoria"] = i
+        elif "saga" in h or "serie" in h or "colecci" in h:
+            idx_map["saga"] = i
+        elif "vol" in h or "orden" in h or "numero" in h:
+            idx_map["volumen"] = i
+
+    if "titulo" not in idx_map:
+        idx_map = {"titulo": 0, "autor": 1, "categoria": 2, "saga": 3, "volumen": 4}
+
+    for row in rows[1:]:
+        def val(k):
+            idx = idx_map.get(k)
+            if idx is not None and idx < len(row):
+                v = row[idx]
+                return "" if v is None else str(v).strip()
+            return ""
+
+        titulo = val("titulo")
+        if not titulo:
+            continue
+        autor = val("autor")
+        categoria = val("categoria") or "Otros"
+        saga = val("saga")
+        vol_str = val("volumen")
+        volumen = None
+        if vol_str:
+            vm = re.search(r"\d+", vol_str)
+            if vm:
+                volumen = int(vm.group())
+
+        proposals.append({
+            "titulo": titulo,
+            "autor": autor,
+            "categoria": categoria,
+            "saga": saga,
+            "volumen": volumen,
+            "motivo": motivo,
+            "observaciones": observaciones,
+            "isbn_referencia": edicion
+        })
+
+    return proposals
+
 def parse_proposals_from_issue(body):
     sections = parse_issue_sections(body)
     
@@ -138,6 +210,26 @@ def parse_proposals_from_issue(body):
             break
 
     proposals = []
+
+    # Caso 0: Archivo adjunto detectado (.xlsx o .csv)
+    attachment_urls = re.findall(r'https?://github\.com/user-attachments/files/\S+?\.(?:xlsx|xlsm|csv)', body, re.I)
+    if not attachment_urls:
+        attachment_urls = re.findall(r'https?://\S+?\.(?:xlsx|xlsm|csv)', body, re.I)
+
+    for url in attachment_urls:
+        try:
+            import urllib.request
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req) as resp:
+                f_bytes = resp.read()
+            ext = ".xlsx" if ".xls" in url.lower() else ".csv"
+            tmp = ROOT / f"temp_upload{ext}"
+            tmp.write_bytes(f_bytes)
+            file_props = extract_rows_from_file(tmp, motivo, observaciones, edicion)
+            proposals.extend(file_props)
+            tmp.unlink(missing_ok=True)
+        except Exception as exc:
+            print(f"Aviso al descargar/procesar adjunto {url}: {exc}")
 
     # Caso 1: Nuevo formato de listado estructurado ("Listado de obras propuestas" o similar)
     obras_text = ""
