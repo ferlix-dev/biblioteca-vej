@@ -7,6 +7,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: write
 
 jobs:
   procesar:
@@ -83,6 +84,13 @@ jobs:
           git add propuestas/ web/datos.js
           git commit -m "feat(propuestas): incorporar propuesta de issue #${{ github.event.issue.number }}"
           git push origin main
+
+      - name: Disparar publicación en GitHub Pages
+        if: steps.procesador.outputs.status == 'created'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run publicar.yml --ref main
 
       - name: Cerrar Issue completado
         if: steps.procesador.outputs.status == 'created' || steps.procesador.outputs.status == 'all_duplicates'

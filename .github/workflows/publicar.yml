@@ -3,6 +3,10 @@ name: Generar y publicar Biblioteca VeJ
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: ["Procesar propuesta desde Issue"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
