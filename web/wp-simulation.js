@@ -11,8 +11,16 @@
 (() => {
   const getData = () => window.BIBLIOTECA_DATA || {libros:[], propuestas:[], ejemplares:[]};
 
-  // Sesión de socio simulada (por defecto Socio 07)
-  let activeUser = "Socio 07 (Autenticado en WordPress)";
+  // Sesión y roles de simulación
+  const ROLES = {
+    "Socio 07": { label: "Socio 07 (Lector / Usuario)", rol: "socio" },
+    "Socio 12": { label: "Socio 12 (Moderador / Junta)", rol: "moderador" },
+    "Bibliotecario VeJ": { label: "Bibliotecario VeJ (Administrador)", rol: "admin" }
+  };
+
+  let activeUserId = "Socio 07";
+  let activeUser = "Socio 07";
+  let activeRole = "socio"; // "socio" | "moderador" | "admin"
 
   const categoriasOficiales = [
     "Ciencia ficción",
@@ -39,8 +47,8 @@
         <div class="wp-session-badge">
           <span>👤 Sesión activa:</span>
           <select id="wp-user-selector" class="wp-session-select">
-            <option value="Socio 07">Socio 07</option>
-            <option value="Socio 12">Socio 12</option>
+            <option value="Socio 07">Socio 07 (Usuario normal)</option>
+            <option value="Socio 12">Socio 12 (Moderador)</option>
             <option value="Bibliotecario VeJ">Bibliotecario VeJ (Admin)</option>
           </select>
         </div>
@@ -59,7 +67,11 @@
     document.body.prepend(adminBar);
 
     document.getElementById("wp-user-selector")?.addEventListener("change", e => {
-      activeUser = e.target.value;
+      activeUserId = e.target.value;
+      const info = ROLES[activeUserId] || { label: activeUserId, rol: "socio" };
+      activeUser = activeUserId;
+      activeRole = info.rol;
+      applyPermissionsToToolbar();
       updateActiveUserDisplay();
     });
   }
@@ -109,6 +121,41 @@
       main.insertBefore(toolbar, tabs);
     } else {
       main.prepend(toolbar);
+    }
+
+    applyPermissionsToToolbar();
+  }
+
+  // Aplicar control de visibilidad según el rol activo
+  function applyPermissionsToToolbar() {
+    const adminGroup = document.querySelector(".wp-group.admin-group");
+    const btnEstado = document.getElementById("btn-open-form-estado");
+    const btnAdquirir = document.getElementById("btn-open-form-adquirir");
+    const btnBaja = document.getElementById("btn-open-form-baja");
+    const tobeBadge = document.querySelector(".wp-tobe-badge");
+
+    if (tobeBadge) {
+      const rolText = activeRole === "admin" ? "🛡️ Rol activo: Administrador (Acceso total)" :
+                      activeRole === "moderador" ? "⚖️ Rol activo: Moderador (Gestión de catálogo y estados)" :
+                      "👤 Rol activo: Socio (Acceso lector a préstamos y propuestas)";
+      tobeBadge.innerHTML = `🎯 Simulación WP: <strong>${rolText}</strong>`;
+    }
+
+    if (activeRole === "socio") {
+      // Socio normal: solo ve los 3 botones públicos de la izquierda
+      if (adminGroup) adminGroup.style.display = "none";
+    } else if (activeRole === "moderador") {
+      // Moderador: ve los 3 botones públicos + Cambiar Estado + Adquirir (Baja oculta)
+      if (adminGroup) adminGroup.style.display = "flex";
+      if (btnEstado) btnEstado.style.display = "inline-flex";
+      if (btnAdquirir) btnAdquirir.style.display = "inline-flex";
+      if (btnBaja) btnBaja.style.display = "none";
+    } else if (activeRole === "admin") {
+      // Admin: ve absolutamente todo
+      if (adminGroup) adminGroup.style.display = "flex";
+      if (btnEstado) btnEstado.style.display = "inline-flex";
+      if (btnAdquirir) btnAdquirir.style.display = "inline-flex";
+      if (btnBaja) btnBaja.style.display = "inline-flex";
     }
   }
 
