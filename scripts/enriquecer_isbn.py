@@ -1,0 +1,210 @@
+"""
+Módulo multi-fuente para consultar datos bibliográficos oficiales por ISBN:
+1. Open Library API (ediciones internacionales indexadas)
+2. Red de librerías y distribución en España (Bookish / Red Española de Librerías)
+3. Fallback de Wikipedia en español para sinopsis y contexto de la obra
+"""
+
+import urllib.request
+import urllib.parse
+import json
+import re
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Accept-Language": "es-ES,es;q=0.9"
+}
+
+def limpiar_isbn(isbn_str):
+    if not isbn_str:
+        return ""
+    return re.sub(r"[^0-9X]", "", str(isbn_str).upper())
+
+def consultar_librerias_espana(isbn):
+    """
+    Consulta la red de librerías de España (Bookish / Librerías asociadas)
+    mediante su buscador directo de ISBN y parsea los metadatos estructurados Schema.org (JSON-LD).
+    """
+    clean = limpiar_isbn(isbn)
+    if not clean:
+        return None
+
+    search_url = f"https://www.bookish.org/buscar/page/1/nm/{clean}/"
+    try:
+        req = urllib.request.Request(search_url, headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            html = resp.read().decode("latin-1", errors="ignore")
+            
+            # Buscar el enlace exacto a la ficha del libro con ese ISBN
+            m_link = re.search(rf'https://www\.bookish\.org/libro/[^"\'>]+/{clean}/(\d+)', html)
+            if not m_link:
+                # Intentar patrón relativo
+                m_link = re.search(rf'/libro/[^"\'>]+/{clean}/(\d+)', html)
+
+            if m_link:
+                ficha_url = m_link.group(0)
+                if not ficha_url.startswith("http"):
+                    ficha_url = f"https://www.bookish.org{ficha_url}"
+
+                f_req = urllib.request.Request(ficha_url, headers=HEADERS)
+                with urllib.request.urlopen(f_req, timeout=6) as f_resp:
+                    f_html = f_resp.read().decode("utf-8", errors="ignore")
+
+                    # Extraer JSON-LD estructurado de Schema.org
+                    book_data = None
+                    for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', f_html, re.S):
+                        try:
+                            parsed = json.loads(block)
+                            if isinstance(parsed, dict) and parsed.get("@type") == "Book":
+                                book_data = parsed
+                                break
+                        except Exception:
+                            continue
+
+                    if book_data:
+                        titulo = book_data.get("name", "").strip()
+                        
+                        autor_raw = book_data.get("author")
+                        autores = []
+                        if isinstance(autor_raw, dict):
+                            autores = [autor_raw.get("name")]
+                        elif isinstance(autor_raw, list):
+                            autores = [a.get("name") for a in autor_raw if isinstance(a, dict) and a.get("name")]
+                        elif isinstance(autor_raw, str):
+                            autores = [autor_raw]
+
+                        editorial_raw = book_data.get("publisher")
+                        editorial = editorial_raw.get("name") if isinstance(editorial_raw, dict) else str(editorial_raw or "")
+                        editorial = editorial.strip()
+
+                        # Extraer fecha / año
+                        date_pub = book_data.get("datePublished", "")
+                        m_y = re.search(r"\b(19\d\d|20\d\d)\b", str(date_pub))
+                        anio = int(m_y.group(1)) if m_y else None
+
+                        paginas = book_data.get("numberOfPages")
+                        if paginas:
+                            try:
+                                paginas = int(paginas)
+                            except Exception:
+                                paginas = None
+
+                        # Imágenes
+                        images = book_data.get("image", [])
+                        portada = images[0] if isinstance(images, list) and images else (images if isinstance(images, str) else "")
+
+                        sinopsis = book_data.get("description", "").strip()
+
+                        # Extraer saga/colección de la ficha técnica HTML si existe
+                        m_saga = re.search(r'Colección\s*</[^>]+>\s*<[^>]+>\s*([^<]+)', f_html, re.I)
+                        saga = m_saga.group(1).strip() if m_saga else ""
+
+                        return {
+                            "fuente": "Red de Librerías de España (Bookish / ISBN Oficial)",
+                            "titulo": titulo,
+                            "autor": [a for a in autores if a],
+                            "editorial": editorial,
+                            "anio_publicacion": anio,
+                            "paginas": paginas,
+                            "saga": saga,
+                            "isbn": clean,
+                            "portada": portada,
+                            "sinopsis": sinopsis
+                        }
+    except Exception:
+        pass
+
+    return None
+
+def consultar_wikipedia_es(titulo, autor=""):
+    """Obtiene sinopsis y contexto en español desde Wikipedia."""
+    if not titulo:
+        return ""
+    variantes = [f"{titulo} (novela)", f"{titulo} (manga)", f"{titulo} (cómic)", f"{titulo} (libro)", f"{titulo}"]
+    for v in variantes:
+        try:
+            encoded = urllib.parse.quote(v.replace(" ", "_"))
+            url = f"https://es.wikipedia.org/api/rest_v1/page/summary/{encoded}"
+            req = urllib.request.Request(url, headers={"User-Agent": "BibliotecaVeJ/1.0 (biblioteca@asociacionvej.es)"})
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                if resp.status == 200:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    extract = data.get("extract", "").strip()
+                    if extract and "puede referirse a" not in extract and "pueden referirse a" not in extract:
+                        return extract
+        except Exception:
+            continue
+    return ""
+
+def consultar_open_library(isbn):
+    isbn_clean = limpiar_isbn(isbn)
+    if not isbn_clean:
+        return None
+    url = f"https://openlibrary.org/api/books?bibkeys=ISBN:{isbn_clean}&format=json&jscmd=data"
+    try:
+        req = urllib.request.Request(url, headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=5) as response:
+            if response.status == 200:
+                raw = json.loads(response.read().decode("utf-8"))
+                book = raw.get(f"ISBN:{isbn_clean}")
+                if not book:
+                    return None
+                
+                autores = [a.get("name") for a in book.get("authors", []) if a.get("name")]
+                editoriales = [p.get("name") for p in book.get("publishers", []) if p.get("name")]
+                anio_raw = book.get("publish_date", "")
+                anio_match = re.search(r"\b(19\d\d|20\d\d)\b", str(anio_raw))
+                anio = int(anio_match.group(1)) if anio_match else None
+                paginas = book.get("number_of_pages")
+                portada = book.get("cover", {}).get("large") or book.get("cover", {}).get("medium") or ""
+
+                return {
+                    "fuente": "OpenLibrary",
+                    "titulo": book.get("title"),
+                    "subtitulo": book.get("subtitle", ""),
+                    "autor": autores,
+                    "editorial": editoriales[0] if editoriales else "",
+                    "anio_publicacion": anio,
+                    "paginas": paginas,
+                    "isbn": isbn_clean,
+                    "portada": portada,
+                    "sinopsis": ""
+                }
+    except Exception:
+        pass
+    return None
+
+def buscar_datos_por_isbn(isbn, titulo_hint="", autor_hint=""):
+    """
+    Busca datos bibliográficos de forma escalonada e inteligente:
+    1. Si es libro editado en España, consulta la red de librerías españolas.
+    2. Si no, consulta Open Library.
+    3. Si falta sinopsis en español, enriquece con Wikipedia en español.
+    """
+    clean = limpiar_isbn(isbn)
+    datos = None
+
+    # 1. Probar la red de librerías de España (muy rica en libros editados en España)
+    if clean:
+        datos = consultar_librerias_espana(clean)
+
+    # 2. Si no ha respondido, consultar Open Library
+    if not datos and clean:
+        datos = consultar_open_library(clean)
+
+    titulo = (datos.get("titulo") if datos else "") or titulo_hint
+    autor = (datos.get("autor")[0] if datos and datos.get("autor") else "") or autor_hint
+
+    # 3. Enriquecer sinopsis en español si falta
+    if not (datos and datos.get("sinopsis")):
+        sinopsis_es = consultar_wikipedia_es(titulo, autor)
+        if sinopsis_es and datos:
+            datos["sinopsis"] = sinopsis_es
+
+    return datos
+
+if __name__ == "__main__":
+    import sys
+    test_isbn = sys.argv[1] if len(sys.argv) > 1 else "9788411403542"
+    res = buscar_datos_por_isbn(test_isbn, "En la noche de los tiempos", "Gou Tanabe")
+    print("Resultado:", json.dumps(res, indent=2, ensure_ascii=False))

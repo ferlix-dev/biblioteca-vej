@@ -1,0 +1,418 @@
+/* ==========================================================================
+   SIMULACIÓN DE ENTORNO WORDPRESS (wp-simulation.css)
+   Este archivo simula el entorno de WordPress: cabecera/barra de administración,
+   sesión de socio autenticado y los formularios de los flujos de gestión.
+   Para deshabilitar esta simulación, basta con retirar la referencia en index.html.
+   ========================================================================== */
+
+/* Barra de administración simulada de WordPress (Top Admin Bar) */
+.wp-admin-bar {
+  background: #1d2327;
+  color: #c3c4c7;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 13px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  z-index: 99999;
+}
+
+.wp-admin-bar a {
+  color: #c3c4c7;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wp-admin-bar-left, .wp-admin-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.wp-site-name {
+  font-weight: 600;
+  color: #fff !important;
+}
+
+.wp-session-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #2c3338;
+  padding: 3px 10px;
+  border-radius: 4px;
+  color: #e0e0e0;
+}
+
+.wp-session-select {
+  background: #1d2327;
+  color: #72aee6;
+  border: 1px solid #3c434a;
+  border-radius: 3px;
+  font-size: 12px;
+  padding: 2px 6px;
+  cursor: pointer;
+  min-width: 130px;
+}
+
+/* Banner de aviso explicativo */
+.wp-simulation-notice {
+  background: #f0f6fc;
+  border-bottom: 1px solid #c8d7e1;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: #1e3a5f;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.wp-simulation-notice code {
+  background: #e2ecf5;
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-family: monospace;
+}
+
+/* Barra de acciones de formularios en la web */
+.wp-actions-toolbar {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.wp-toolbar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 10px;
+}
+
+.wp-actions-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.wp-tobe-badge {
+  font-size: 0.72rem;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.wp-groups-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.wp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wp-group.public-group {
+  flex: 1;
+  min-width: 280px;
+}
+
+.wp-group.admin-group {
+  flex: 1;
+  min-width: 320px;
+  border-left: 2px solid #e2e8f0;
+  padding-left: 18px;
+}
+
+.wp-group-label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wp-group.public-group .wp-group-label {
+  color: #0369a1;
+}
+
+.wp-group.admin-group .wp-group-label {
+  color: #b45309;
+}
+
+.wp-group-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-wp-form {
+  background: var(--navy);
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font: 600 0.82rem inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.btn-wp-form:hover {
+  background: var(--accent);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.btn-wp-form.btn-wp-baja {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+.btn-wp-form.btn-wp-baja:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+/* Modal de Formulario WP */
+.wp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 999999;
+}
+
+.wp-modal-backdrop[hidden] {
+  display: none !important;
+}
+
+.wp-modal-card {
+  background: #fff;
+  width: min(600px, 100%);
+  max-height: 90vh;
+  border-radius: 12px;
+  box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  animation: wpSlideDown 0.18s ease-out;
+}
+
+.wp-modal-header {
+  background: var(--navy);
+  color: #fff;
+  padding: 16px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.wp-modal-header h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-family: Georgia, serif;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wp-modal-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.15s;
+}
+
+.wp-modal-close:hover {
+  color: #fff;
+}
+
+.wp-modal-body {
+  padding: 22px;
+  overflow-y: auto;
+}
+
+/* Estilo de los campos de formulario WP */
+.wp-form-group {
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wp-form-group label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.wp-form-group label span.required {
+  color: #ef4444;
+}
+
+.wp-form-group input,
+.wp-form-group select,
+.wp-form-group textarea {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f8fafc;
+  width: 100%;
+}
+
+.wp-form-group input:focus,
+.wp-form-group select:focus,
+.wp-form-group textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(184,91,63,0.15);
+}
+
+.wp-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.wp-form-help {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.wp-user-chip {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #334155;
+}
+
+.wp-modal-footer {
+  padding: 16px 22px;
+  background: #f8fafc;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-wp-cancel {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  padding: 9px 16px;
+  border-radius: 6px;
+  font: 600 0.85rem inherit;
+  cursor: pointer;
+  color: #475569;
+}
+
+.btn-wp-submit {
+  background: var(--accent);
+  border: none;
+  color: #fff;
+  padding: 9px 18px;
+  border-radius: 6px;
+  font: 700 0.85rem inherit;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-wp-submit:hover {
+  background: var(--accent-dark);
+}
+
+/* Mensaje de éxito tras envío */
+.wp-success-box {
+  background: var(--green-light);
+  border: 1px solid #86efac;
+  border-radius: 8px;
+  padding: 16px;
+  color: #065f46;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.wp-success-box h4 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.wp-success-box code {
+  background: #bbf7d0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: monospace;
+}
+
+@keyframes wpSlideDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 840px) {
+  .wp-groups-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wp-group.admin-group {
+    border-left: none;
+    border-top: 2px solid #e2e8f0;
+    padding-left: 0;
+    padding-top: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .wp-form-row {
+    grid-template-columns: 1fr;
+  }
+  .wp-actions-toolbar {
+    padding: 14px;
+  }
+}

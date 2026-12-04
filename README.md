@@ -69,29 +69,44 @@ Los alias deben asignarse internamente y no deben poder deducirse públicamente.
 
 ## Hoja de ruta (TO-DO)
 
-### 1. Ciclo de vida y transición a catálogo
-- [ ] **Paso de Propuesta a Adquisición:** Flujo guiado o automatizado para que, al marcar una propuesta como `adquirida`, se genere automáticamente su ficha bibliográfica oficial (`catalogo/BIB-XXXX.md`) y su primer ejemplar físico (`ejemplares/EJ-XXXX.md`).
-- [ ] **Gestión de estados desde la Web:** Añadir en la interfaz web botones o enlaces rápidos de administración (que abran una acción o Issue preconfigurado en GitHub) para cambiar el estado de las propuestas (`pendiente` → `en_revisión` → `adquirida` / `rechazada`).
-- [ ] **Registro de motivos de descarte:** Poder registrar por qué se rechaza una propuesta (descatalogado, fuera de temática, etc.) y que quede visible con transparencia.
+### 1. Integración en WordPress y arquitectura desacoplada
+- [ ] **Embebido ligero (Opción A):** Inyectar el catálogo en una página de WordPress cargando `style.css`, `datos.js` y `app.js` servidos directamente desde GitHub Pages (mantenimiento y versionado centralizado en Git, visualización inmediata en WordPress).
+- [ ] **Conector API WordPress ↔ GitHub (PHP):** Endpoint seguro en WordPress que use un Personal Access Token (PAT) privado para crear Issues y disparar workflows sin que los socios necesiten cuenta en GitHub.
+- [ ] **Identificación contextual del socio:** Aprovechar la sesión activa de WordPress (`wp_get_current_user()`) para registrar automáticamente el alias del socio autenticado en propuestas, reservas y préstamos (evitando campos de texto manuales y suplantaciones).
+- [ ] **Formularios PHP dedicados:** Implementar formularios para procesos clave:
+  - Formulario de alta / propuesta de obra (con categorías oficiales homologadas).
+  - Formulario de solicitud de baja o retirada de ejemplar/propuesta con registro de motivo.
+- [ ] **Acciones contextuales desde la ficha (Micro-modales):** Botones directos en cada tarjeta para actuar con un clic (`Solicitar préstamo`, `Devolver`, `Modificar/Corregir ficha`, `Dar de baja`), prellenando identificadores y enviando la acción vía AJAX al backend de WordPress.
+- [ ] **Control de permisos por rol:** Mostrar u ocultar acciones según el perfil de WordPress (público / socio autenticado / moderador o bibliotecario).
 
-### 2. Fichas navegables y experiencia de usuario
+### 2. Revisión de formato, diseño y maquetación de página
+- [ ] **Revisión específica del formato de página:** Adaptabilidad del diseño actual (`style.css` y estructura de `web/index.html`) para integrarse de forma limpia dentro del contenedor y la maquetación del tema de WordPress (ancho, márgenes, tipografías y paleta de colores de la asociación).
+- [ ] **Componentes modales y overlays:** Diseñar ventanas modales ligeras e integradas para las acciones sobre fichas (confirmar devolución, solicitar préstamo, edición rápida) compatibles tanto en versión web independiente como dentro de WordPress.
+- [ ] **Optimización móvil (Responsive):** Revisar la navegación por pestañas, filtros y tarjetas en pantallas móviles dentro de la plantilla del CMS.
+
+### 3. Ciclo de vida y transición a catálogo
+- [ ] **Paso de Propuesta a Adquisición:** Flujo guiado o automatizado para que, al marcar una propuesta como `adquirida`, se genere automáticamente su ficha bibliográfica oficial (`catalogo/BIB-XXXX.md`) y su primer ejemplar físico (`ejemplares/EJ-XXXX.md`).
+- [ ] **Gestión de estados desde la interfaz:** Botones de administración para moderadores para cambiar el estado de las propuestas (`pendiente` → `en_revisión` → `adquirida` / `rechazada`).
+- [ ] **Flujo de bajas y descatalogados:** Soporte para baja lógica (`retirada`, `perdida`, `descatalogada`) conservando la trazabilidad de los identificadores históricos.
+
+### 4. Fichas navegables y experiencia de usuario
 - [ ] **Vista de detalle por obra (Deep Linking):** Que cada ficha y propuesta tenga su propia URL o modal interactivo (ej. `#obra/BIB-0001` o `#propuesta/PROP-0015`) para poder compartir enlaces directos por WhatsApp o redes.
 - [ ] **Ficha técnica expandida:** Mostrar portada (si existe imagen adjunta), sinopsis, saga completa, orden de lectura y disponibilidad en tiempo real.
 - [ ] **Navegación cruzada:** Poder hacer clic en un autor o en una saga para ver inmediatamente todos los libros relacionados disponibles en la biblioteca.
 
-### 3. Carga y exportación masiva
+### 5. Carga y exportación masiva
 - [x] **Exportación a Excel:** Descarga completa en `.xlsx` (3 pestañas) y por sección respetando filtros activos.
 - [x] **Carga por archivo Excel / CSV:** Posibilidad de adjuntar un archivo `.xlsx` o `.csv` en el Issue para procesar decenas de propuestas en bloque.
 
-### 4. Participación de los socios (Comunidad)
+### 6. Participación de los socios (Comunidad)
 - [ ] **Votación de propuestas ("Quiero leerlo"):** Sistema de votos o reacciones para que los socios apoyen las propuestas existentes, generando un ranking de las obras más demandadas para orientar las compras de la asociación.
 - [ ] **Sugerencias y comentarios:** Enlace directo desde cada ficha a un hilo de discusión en GitHub para dejar reseñas o comentarios de lectura.
 
-### 5. Gestión física y operativa de préstamos
+### 7. Gestión física y operativa de préstamos
 - [ ] **Sistema de reserva / Lista de espera:** Permitir que un socio solicite un ejemplar que ya está prestado mediante un alias público.
 - [ ] **Generador de etiquetas con QR:** Script o vista web para imprimir etiquetas con código QR para pegar en el lomo de los libros físicos (`EJ-XXXX`), enlazando directamente a su ficha digital.
 - [ ] **Control de plazos de préstamo:** Alertas visuales en la web para ejemplares que lleven más de N días prestados.
 
-### 6. Enriquecimiento de datos
+### 8. Enriquecimiento de datos
 - [ ] **Autocompletado por ISBN:** Conectar un script con APIs abiertas (como *Open Library* o *Google Books*) para que, al meter un ISBN, se rellenen solos la portada, número de páginas, editorial y año de publicación.
 - [ ] **Panel de estadísticas comunitarias:** Gráficos sencillos en la web con los géneros más leídos, autores con más presencia y volumen de lecturas acumulado.

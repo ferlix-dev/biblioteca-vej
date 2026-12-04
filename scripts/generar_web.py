@@ -65,13 +65,21 @@ payload = {
         "autor": safe(p.get("autor")), "categoria": p.get("categoria", "Otros"),
         "saga": p.get("saga", ""), "volumen": p.get("volumen"),
         "estado": p.get("estado", "pendiente"), "prioridad": p.get("prioridad", "sin_valorar"),
-        "tipo": p.get("tipo_documento", ""), "motivo": re.sub(r"(?m)^#+\s.*$", "", p["_notes"]).strip()[:500]
+        "tipo": p.get("tipo_documento", ""), "motivo": re.sub(r"(?m)^#+\s.*$", "", p["_notes"]).strip()[:800],
+        "generos": p.get("generos") if isinstance(p.get("generos"), list) else [],
+        "tematicas": p.get("tematicas") if isinstance(p.get("tematicas"), list) else [],
+        "imagen": p.get("imagen", "")
     } for p in proposals],
     "libros": [{
         "id": b.get("id", b["_id"]), "titulo": b.get("titulo", "Sin título"),
         "autor": safe(b.get("autor")), "categoria": b.get("categoria", "Otros"),
         "editorial": b.get("editorial", ""), "anio": b.get("anio_publicacion", ""),
-        "isbn": b.get("isbn", ""), "estado": b.get("estado_catalogo", "pendiente_de_completar")
+        "isbn": b.get("isbn", ""), "estado": b.get("estado_catalogo", "pendiente_de_completar"),
+        "saga": b.get("saga", ""), "volumen": b.get("volumen"),
+        "sinopsis": re.sub(r"(?m)^#+\s.*$", "", b["_notes"]).strip()[:800],
+        "generos": b.get("generos") if isinstance(b.get("generos"), list) else [],
+        "tematicas": b.get("tematicas") if isinstance(b.get("tematicas"), list) else [],
+        "imagen": b.get("imagen", "")
     } for b in books],
     "ejemplares": [{
         "id": c.get("id_ejemplar"), "bibliografico": c.get("id_bibliografico"),
