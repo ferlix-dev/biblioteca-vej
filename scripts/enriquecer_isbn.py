@@ -18,7 +18,35 @@ HEADERS = {
 def limpiar_isbn(isbn_str):
     if not isbn_str:
         return ""
-    return re.sub(r"[^0-9X]", "", str(isbn_str).upper())
+    # Quitar etiquetas habituales como 'ISBN:', 'ISBN-13:', 'ISBN-10:', etc.
+    s = str(isbn_str)
+    s = re.sub(r"(?i)\bisbn(-?1[03])?\b", "", s)
+    s = re.sub(r"[^0-9X]", "", s.upper())
+    return s
+
+def isbn10_a_isbn13(isbn10):
+    """
+    Convierte un ISBN-10 a su equivalente estándar ISBN-13 (prefijo 978).
+    """
+    clean = limpiar_isbn(isbn10)
+    if len(clean) != 10:
+        return clean
+    core = "978" + clean[:9]
+    # Cálculo del dígito de control EAN/ISBN-13
+    checksum = (10 - (sum((1 if i % 2 == 0 else 3) * int(c) for i, c in enumerate(core)) % 10)) % 10
+    return core + str(checksum)
+
+def obtener_variantes_isbn(isbn_str):
+    """
+    Devuelve lista de ISBNs a probar ordenados por probabilidad de éxito
+    (ISBN-13 primero, luego ISBN-10).
+    """
+    clean = limpiar_isbn(isbn_str)
+    if not clean:
+        return []
+    if len(clean) == 10:
+        return [isbn10_a_isbn13(clean), clean]
+    return [clean]
 
 def consultar_librerias_espana(isbn):
     """
@@ -177,20 +205,25 @@ def consultar_open_library(isbn):
 def buscar_datos_por_isbn(isbn, titulo_hint="", autor_hint=""):
     """
     Busca datos bibliográficos de forma escalonada e inteligente:
-    1. Si es libro editado en España, consulta la red de librerías españolas.
+    1. Si es libro editado en España, consulta la red de librerías españolas (probando ISBN-13 e ISBN-10).
     2. Si no, consulta Open Library.
     3. Si falta sinopsis en español, enriquece con Wikipedia en español.
     """
-    clean = limpiar_isbn(isbn)
+    variantes = obtener_variantes_isbn(isbn)
     datos = None
 
     # 1. Probar la red de librerías de España (muy rica en libros editados en España)
-    if clean:
-        datos = consultar_librerias_espana(clean)
+    for v in variantes:
+        datos = consultar_librerias_espana(v)
+        if datos:
+            break
 
     # 2. Si no ha respondido, consultar Open Library
-    if not datos and clean:
-        datos = consultar_open_library(clean)
+    if not datos:
+        for v in variantes:
+            datos = consultar_open_library(v)
+            if datos:
+                break
 
     titulo = (datos.get("titulo") if datos else "") or titulo_hint
     autor = (datos.get("autor")[0] if datos and datos.get("autor") else "") or autor_hint
