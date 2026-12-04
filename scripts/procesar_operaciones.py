@@ -179,13 +179,20 @@ def procesar_cambio_estado(issue_title, issue_body, issue_user):
 
     estado_anterior = prop_data.get("estado", "desconocido")
     prop_data["estado"] = nuevo_estado
+
+    # Si pasa a 'aceptada' y se especificó prioridad
+    prioridad_val = fields.get("prioridad")
+    if nuevo_estado == "aceptada" and prioridad_val in ["alta", "media", "baja"]:
+        prop_data["prioridad"] = prioridad_val
     
     motivo = fields.get("motivo")
     if motivo and motivo != "Sin observaciones":
-        prop_body = prop_body.strip() + f"\n\n> **Actualización ({datetime.date.today().isoformat()}):** Pasa a estado `{nuevo_estado}` por moderación: {motivo}"
+        prio_txt = f" (Prioridad: {prop_data.get('prioridad')})" if nuevo_estado == "aceptada" else ""
+        prop_body = prop_body.strip() + f"\n\n> **Actualización ({datetime.date.today().isoformat()}):** Pasa a estado `{nuevo_estado}`{prio_txt} por moderación: {motivo}"
 
     save_yaml_frontmatter(prop_path, prop_data, prop_body)
-    return True, f"Propuesta {prop_id} actualizada: `{estado_anterior}` ➔ `{nuevo_estado}`."
+    prio_msg = f" [Prioridad: {prop_data.get('prioridad')}]" if nuevo_estado == "aceptada" else ""
+    return True, f"Propuesta {prop_id} actualizada: `{estado_anterior}` ➔ `{nuevo_estado}`{prio_msg}."
 
 def procesar_adquisicion(issue_title, issue_body, issue_user):
     fields = parse_issue_fields(issue_body)
@@ -265,4 +272,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    

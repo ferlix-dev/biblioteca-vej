@@ -102,6 +102,8 @@
     $("proposal-list").innerHTML = rows.map(x => {
       const coverBg = getCoverGradient(x.categoria);
       const tags = [...(x.generos || []), ...(x.tematicas || [])].slice(0, 3);
+      const hasPrio = x.prioridad && x.prioridad !== "sin_valorar";
+      const prioLabel = x.prioridad === "alta" ? "🔥 Alta" : x.prioridad === "media" ? "⚡ Media" : "⏳ Baja";
       return `
         <article class="card-item" data-id="${esc(x.id)}" data-type="propuesta">
           <div class="card-cover" style="background:${coverBg}">
@@ -111,7 +113,10 @@
           <div class="card-body">
             <div class="card-top">
               <span class="tag-cat">${esc(x.categoria)}</span>
-              <span class="badge ${statusClass(x.estado)}">${esc(statusLabel(x.estado))}</span>
+              <div style="display:flex; gap:4px; align-items:center;">
+                ${hasPrio ? `<span class="badge-prio prio-${esc(x.prioridad)}">${esc(prioLabel)}</span>` : ''}
+                <span class="badge ${statusClass(x.estado)}">${esc(statusLabel(x.estado))}</span>
+              </div>
             </div>
             <h3 class="card-title">${esc(x.titulo)}</h3>
             <p class="card-author">${esc(x.autor)}</p>
@@ -182,7 +187,7 @@
           ${isBook && item.isbn ? `<div><strong>ISBN:</strong> ${esc(item.isbn)}</div>` : ''}
           ${isBook ? `<div><strong>Ejemplares físicos:</strong> ${bookCopies.length} (${bookCopies.filter(c => c.estado === 'Disponible').length} disponibles)</div>` : ''}
           ${!isBook && item.tipo ? `<div><strong>Tipo:</strong> ${esc(item.tipo)}</div>` : ''}
-          ${!isBook && item.prioridad ? `<div><strong>Prioridad:</strong> ${esc(item.prioridad)}</div>` : ''}
+          ${!isBook && item.prioridad ? `<div><strong>Prioridad:</strong> <span class="badge-prio prio-${esc(item.prioridad)}">${esc(item.prioridad === 'alta' ? '🔥 Alta' : item.prioridad === 'media' ? '⚡ Media' : item.prioridad === 'baja' ? '⏳ Baja' : 'Sin valorar')}</span></div>` : ''}
         </div>
 
         ${isBook && bookCopies.length ? `
@@ -323,7 +328,10 @@
       // Activar la pestaña adecuada
       const targetTab = type === "libro" ? "catalogo" : "propuestas";
       document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.tab === targetTab));
-      ["catalogo","propuestas","prestamos"].forEach(t => $("panel-"+t).hidden = (t !== targetTab));
+      ["catalogo","propuestas","prestamos","iniciativas"].forEach(t => {
+        const p = $("panel-"+t);
+        if (p) p.hidden = (t !== targetTab);
+      });
       openDetailModal(id, type);
     }
   }
@@ -399,7 +407,10 @@
 
   document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{
     document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===btn));
-    ["catalogo","propuestas","prestamos"].forEach(t=>$("panel-"+t).hidden=t!==btn.dataset.tab);
+    ["catalogo","propuestas","prestamos","iniciativas"].forEach(t=>{
+      const p = $("panel-"+t);
+      if (p) p.hidden = (t !== btn.dataset.tab);
+    });
   }));
 
   ["catalog-search","catalog-category"].forEach(id=>$(id).addEventListener("input",renderBooks));

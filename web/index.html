@@ -50,6 +50,7 @@
       <button class="tab active" data-tab="catalogo">Catálogo</button>
       <button class="tab" data-tab="propuestas">Propuestas</button>
       <button class="tab" data-tab="prestamos">Préstamos</button>
+      <button class="tab" data-tab="iniciativas">🚀 Próximas iniciativas</button>
       <div class="nav-actions">
         <button class="btn-excel" id="btn-export-all" title="Descargar todo el catálogo en Excel con 3 hojas">📥 Descargar todo en Excel</button>
         <a class="tab-link" id="github-link" href="https://github.com/ferlix-dev/biblioteca-vej" target="_blank" rel="noopener">Colaborar en GitHub ↗</a>
@@ -102,6 +103,82 @@
       <p class="privacy-note">Por privacidad, los préstamos se muestran con alias de socio, nunca con nombres personales.</p>
       <div id="loan-list" class="list-table"></div>
       <p id="loan-empty" class="empty" hidden>Aún no hay ejemplares registrados.</p>
+    </section>
+
+    <section id="panel-iniciativas" class="panel" hidden>
+      <div class="section-head">
+        <div><p class="eyebrow dark">VISIÓN DE FUTURO Y COMUNIDAD</p><h2>Próximas Iniciativas</h2></div>
+        <span class="count">Roadmap activo</span>
+      </div>
+      <p style="font-size:15px; color:#475569; margin-bottom:24px; line-height:1.6;">
+        La Biblioteca VeJ aspira a convertirse en el centro de dinamización cultural y de ocio alternativo para los socios de <strong>Valores en Juego</strong>. Estas son las propuestas y mejoras que queremos poner en marcha:
+      </p>
+
+      <div class="grid-modern" style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));">
+        <!-- Tarjeta 1: Ludoteca -->
+        <article class="card-item" style="border-top: 4px solid #10b981;">
+          <div class="card-body">
+            <div class="card-top">
+              <span class="tag-cat" style="background:#d1fae5; color:#065f46;">Lúdica y Juegos</span>
+              <span class="badge" style="background:#dcfce7; color:#15803d;">💡 En planificación</span>
+            </div>
+            <h3 class="card-title" style="margin-top:8px;">🎲 Ludoteca en Biblioteca</h3>
+            <p class="card-snippet" style="font-size:14px; color:#334155; line-height:1.6;">
+              Integrar la colección de <strong>juegos de mesa, manuales de rol y material lúdico</strong> bajo el mismo catálogo de la biblioteca.
+            </p>
+            <ul style="font-size:13px; color:#475569; padding-left:18px; margin:12px 0; line-height:1.6;">
+              <li>Filtros por número de jugadores, duración, edad y complejidad (BGG).</li>
+              <li>Doble modalidad: juego libre en la sede y préstamo a domicilio para socios.</li>
+              <li>Control de inventario de piezas y estado físico tras cada devolución.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Tarjeta 2: Club de Lectura -->
+        <article class="card-item" style="border-top: 4px solid #3b82f6;">
+          <div class="card-body">
+            <div class="card-top">
+              <span class="tag-cat" style="background:#dbeafe; color:#1e40af;">Comunidad y Debate</span>
+              <span class="badge" style="background:#e0f2fe; color:#0369a1;">💡 En planificación</span>
+            </div>
+            <h3 class="card-title" style="margin-top:8px;">📖 Club de Lectura VeJ</h3>
+            <p class="card-snippet" style="font-size:14px; color:#334155; line-height:1.6;">
+              Fomentar la lectura compartida mediante <strong>ciclos temáticos y tertulias bimensuales</strong> entre los socios.
+            </p>
+            <ul style="font-size:13px; color:#475569; padding-left:18px; margin:12px 0; line-height:1.6;">
+              <li>Votación comunitaria de la siguiente lectura entre las propuestas aceptadas.</li>
+              <li>Fichas de debate y guía de lectura con contexto literario del autor.</li>
+              <li>Espacio de discusión en Discord/WordPress sin spoilers previo al encuentro.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Tarjeta 3: Cineclub / Videoclub -->
+        <article class="card-item" style="border-top: 4px solid #8b5cf6;">
+          <div class="card-body">
+            <div class="card-top">
+              <span class="tag-cat" style="background:#ede9fe; color:#5b21b6;">Audiovisual y Género</span>
+              <span class="badge" style="background:#f3e8ff; color:#7e22ce;">💡 En estudio</span>
+            </div>
+            <h3 class="card-title" style="margin-top:8px;">🎬 Cineclub & Videoclub Físico</h3>
+            <p class="card-snippet" style="font-size:14px; color:#334155; line-height:1.6;">
+              Recuperar la experiencia comunitaria del cine de género fantástico, ciencia ficción, culto y animación.
+            </p>
+            <ul style="font-size:13px; color:#475569; padding-left:18px; margin:12px 0; line-height:1.6;">
+              <li>Ciclos de proyecciones vinculados a sagas y novelas de la biblioteca (ej. Ciclo Dune, Cyberpunk).</li>
+              <li>Fondo de <strong>Videoclub físico</strong> en Blu-ray y DVD para préstamo exclusivo de socios.</li>
+              <li>Cinefórum presencial con charla coloquio tras cada sesión.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <div style="margin-top:32px; padding:18px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+        <h4 style="margin:0 0 8px; color:#1e293b;">💬 ¿Tienes otra idea o quieres ayudar a dinamizar alguna de estas áreas?</h4>
+        <p style="margin:0; font-size:13px; color:#64748b;">
+          Cualquier socio puede proponer iniciativas en las asambleas o a través de los canales de moderación de WordPress y GitHub. Consulta el documento detallado en <a href="https://github.com/ferlix-dev/biblioteca-vej/blob/main/INICIATIVAS.md" target="_blank" rel="noopener" style="color:#0284c7; text-decoration:underline;">INICIATIVAS.md ↗</a>.
+        </p>
+      </div>
     </section>
 
     <aside class="contribute">

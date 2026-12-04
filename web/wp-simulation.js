@@ -328,10 +328,20 @@
           <select id="wp-st-nuevo" required>
             <option value="pendiente">Pendiente (A la espera de valoración)</option>
             <option value="en_revision">En revisión (En estudio por la junta/comisión)</option>
-            <option value="aceptada">Aceptada (Aprobada para futura compra)</option>
+            <option value="aceptada">Aceptada (Aprobada para compra)</option>
             <option value="aplazada">Aplazada (Interesante pero pospuesta temporalmente)</option>
             <option value="rechazada">Rechazada (No encaja en la colección o inviable)</option>
           </select>
+        </div>
+
+        <div class="wp-form-group" id="wp-st-prioridad-box" style="display:none; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:10px;">
+          <label for="wp-st-prioridad" style="color:#15803d; font-weight:600;">Prioridad de adquisición <span class="required">*</span></label>
+          <select id="wp-st-prioridad">
+            <option value="alta">🔥 Alta (Comprar con máxima preferencia / primera tanda)</option>
+            <option value="media" selected>⚡ Media (Comprar en ritmo habitual de presupuesto)</option>
+            <option value="baja">⏳ Baja (Adquirir según remanente o promociones)</option>
+          </select>
+          <span class="wp-form-help" style="color:#166534;">Establece la urgencia de compra decidida en la valoración.</span>
         </div>
 
         <div class="wp-form-group">
@@ -348,16 +358,27 @@
 
     openWpModal("🔄 Modificar estado de propuesta", html);
 
+    const selectEstado = document.getElementById("wp-st-nuevo");
+    const prioridadBox = document.getElementById("wp-st-prioridad-box");
+    selectEstado?.addEventListener("change", () => {
+      if (selectEstado.value === "aceptada") {
+        prioridadBox.style.display = "block";
+      } else {
+        prioridadBox.style.display = "none";
+      }
+    });
+
     document.getElementById("wp-form-estado")?.addEventListener("submit", e => {
       e.preventDefault();
       const propuesta = document.getElementById("wp-st-propuesta").value;
       const nuevoEstado = document.getElementById("wp-st-nuevo").value;
+      const prioridad = nuevoEstado === "aceptada" ? document.getElementById("wp-st-prioridad").value : "sin_valorar";
       const motivo = document.getElementById("wp-st-motivo").value.trim();
 
       simulateGitHubIssueCreation({
         tipo: "CAMBIO_ESTADO",
         titulo: `[ESTADO] ${propuesta} -> ${nuevoEstado}`,
-        datos: { propuesta, nuevoEstado, motivo, moderador: activeUser },
+        datos: { propuesta, nuevoEstado, prioridad, motivo, moderador: activeUser },
         label: `estado:${nuevoEstado}`
       });
     });
@@ -600,7 +621,7 @@
     } else if (payload.tipo === "CAMBIO_ESTADO") {
       const d = payload.datos;
       issueTitle = `[ESTADO] ${d.propuesta} -> ${d.nuevoEstado}`;
-      issueBody = `### Cambio de estado de propuesta\n\nPropuesta: ${d.propuesta}\nNuevo estado: ${d.nuevoEstado}\nMotivo: ${d.motivo || 'Sin observaciones'}\nModerador: ${d.moderador}`;
+      issueBody = `### Cambio de estado de propuesta\n\nPropuesta: ${d.propuesta}\nNuevo estado: ${d.nuevoEstado}${d.prioridad ? `\nPrioridad: ${d.prioridad}` : ''}\nMotivo: ${d.motivo || 'Sin observaciones'}\nModerador: ${d.moderador}`;
     }
 
     const ghUrl = `https://github.com/${repo}/issues/new?title=${encodeURIComponent(issueTitle)}&body=${encodeURIComponent(issueBody)}&labels=${encodeURIComponent(issueLabels)}`;
