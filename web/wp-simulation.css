@@ -80,7 +80,7 @@
 
 /* Barra de acciones de formularios en la web */
 .wp-actions-toolbar {
-  background: #ffffff;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 16px 20px;
@@ -97,7 +97,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line);
   padding-bottom: 10px;
 }
 
@@ -107,14 +107,14 @@
   gap: 8px;
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .wp-tobe-badge {
   font-size: 0.72rem;
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background: var(--card-subtle);
+  color: var(--ink-light);
+  border: 1px solid var(--line);
   padding: 3px 8px;
   border-radius: 12px;
   font-weight: 600;
@@ -172,9 +172,9 @@
 }
 
 .btn-wp-form {
-  background: var(--navy);
+  background: var(--navy-soft);
   color: #fff;
-  border: none;
+  border: 1px solid var(--line);
   padding: 8px 14px;
   border-radius: 6px;
   font: 600 0.82rem inherit;
@@ -187,20 +187,21 @@
 
 .btn-wp-form:hover {
   background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
   transform: translateY(-1px);
 }
 
 .btn-wp-form.btn-wp-baja {
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  color: #475569;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink-light);
 }
 
 .btn-wp-form.btn-wp-baja:hover {
-  background: #fee2e2;
-  border-color: #ef4444;
-  color: #991b1b;
+  background: var(--red-light);
+  border-color: var(--red);
+  color: var(--red);
 }
 
 /* Modal de Formulario WP */
@@ -221,7 +222,8 @@
 }
 
 .wp-modal-card {
-  background: #fff;
+  background: var(--card);
+  color: var(--ink);
   width: min(600px, 100%);
   max-height: 90vh;
   border-radius: 12px;
@@ -231,6 +233,7 @@
   overflow: hidden;
   position: relative;
   animation: wpSlideDown 0.18s ease-out;
+  border: 1px solid var(--line);
 }
 
 .wp-modal-header {
@@ -297,7 +300,8 @@
   padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #f8fafc;
+  background: var(--paper);
+  color: var(--ink);
   width: 100%;
 }
 
@@ -306,7 +310,7 @@
 .wp-form-group textarea:focus {
   outline: none;
   border-color: var(--accent);
-  background: #fff;
+  background: var(--card);
   box-shadow: 0 0 0 3px rgba(184,91,63,0.15);
 }
 
@@ -322,20 +326,20 @@
 }
 
 .wp-user-chip {
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--card-subtle);
+  border: 1px solid var(--line);
   border-radius: 6px;
   padding: 8px 12px;
   font-size: 0.85rem;
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #334155;
+  color: var(--ink-light);
 }
 
 .wp-modal-footer {
   padding: 16px 22px;
-  background: #f8fafc;
+  background: var(--paper);
   border-top: 1px solid var(--line);
   display: flex;
   justify-content: flex-end;
@@ -343,13 +347,13 @@
 }
 
 .btn-wp-cancel {
-  background: #fff;
-  border: 1px solid #cbd5e1;
+  background: var(--card);
+  border: 1px solid var(--line);
   padding: 9px 16px;
   border-radius: 6px;
   font: 600 0.85rem inherit;
   cursor: pointer;
-  color: #475569;
+  color: var(--ink-light);
 }
 
 .btn-wp-submit {

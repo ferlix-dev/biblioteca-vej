@@ -100,15 +100,16 @@
     const rows = getFilteredProposals();
     $("proposal-count").textContent = `${rows.length} de ${data.propuestas.length}`;
     $("proposal-list").innerHTML = rows.map(x => {
-      const coverBg = getCoverGradient(x.categoria);
+      const coverBg = x.imagen ? `url('${x.imagen}')` : getCoverGradient(x.categoria);
+      const hasImg = Boolean(x.imagen);
       const tags = [...(x.generos || []), ...(x.tematicas || [])].slice(0, 3);
       const hasPrio = x.prioridad && x.prioridad !== "sin_valorar";
       const prioLabel = x.prioridad === "alta" ? "🔥 Alta" : x.prioridad === "media" ? "⚡ Media" : "⏳ Baja";
       return `
         <article class="card-item" data-id="${esc(x.id)}" data-type="propuesta">
-          <div class="card-cover" style="background:${coverBg}">
+          <div class="card-cover ${hasImg ? 'has-image' : ''}" style="background:${coverBg}">
             <span class="cover-code">${esc(x.id)}</span>
-            <div class="cover-icon">💡</div>
+            <div class="cover-icon">${hasImg ? '🖼️' : '💡'}</div>
           </div>
           <div class="card-body">
             <div class="card-top">
@@ -356,7 +357,10 @@
       "Editorial": b.editorial || "—",
       "Año": b.anio || "—",
       "ISBN": b.isbn || "—",
-      "Estado Catálogo": statusLabel(b.estado)
+      "Páginas": b.paginas || "—",
+      "Estado Catálogo": statusLabel(b.estado),
+      "Portada (URL)": b.imagen || "—",
+      "Sinopsis": b.sinopsis || "—"
     }));
   }
 
@@ -368,10 +372,16 @@
       "Categoría": p.categoria,
       "Saga": p.saga || "—",
       "Volumen": p.volumen ?? "—",
+      "ISBN Referencia": p.isbn || "—",
+      "Editorial": p.editorial || "—",
+      "Año": p.anio || "—",
+      "Páginas": p.paginas || "—",
       "Estado": statusLabel(p.estado),
-      "Prioridad": p.prioridad || "sin_valorar",
+      "Prioridad": p.prioridad === "alta" ? "Alta" : p.prioridad === "media" ? "Media" : p.prioridad === "baja" ? "Baja" : "Sin valorar",
       "Tipo": p.tipo || "—",
-      "Motivo": p.motivo || "—"
+      "Portada (URL)": p.imagen || "—",
+      "Sinopsis Oficial": p.sinopsis || "—",
+      "Motivo Propuesta": p.motivo || "—"
     }));
   }
 
@@ -453,6 +463,54 @@
   if(repo){
     if($("github-link")) $("github-link").href=`https://github.com/${repo}`;
     if($("issue-link")) $("issue-link").href=`https://github.com/${repo}/issues/new?template=proponer-obra.yml`;
+  }
+
+  // Gestión de Modo Oscuro / Claro
+  const themeToggle = $("btn-theme-toggle");
+  const themeLabel = $("theme-label");
+
+  function getPreferredTheme() {
+    const saved = localStorage.getItem("vej_theme");
+    if (saved === "dark" || saved === "light") return saved;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function applyTheme(theme) {
+    if (theme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+      if (themeToggle) {
+        themeToggle.innerHTML = "☀️ <span id=\"theme-label\">Claro</span>";
+        themeToggle.title = "Cambiar a modo claro";
+      }
+    } else {
+      document.documentElement.setAttribute("data-theme", "light");
+      if (themeToggle) {
+        themeToggle.innerHTML = "🌙 <span id=\"theme-label\">Oscuro</span>";
+        themeToggle.title = "Cambiar a modo oscuro";
+      }
+    }
+  }
+
+  // Inicializar tema según preferencia del navegador o guardada
+  const initialTheme = getPreferredTheme();
+  applyTheme(initialTheme);
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") || getPreferredTheme();
+      const next = current === "dark" ? "light" : "dark";
+      localStorage.setItem("vej_theme", next);
+      applyTheme(next);
+    });
+  }
+
+  // Escuchar cambios en la preferencia del sistema operativo si no se ha fijado manualmente
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => {
+      if (!localStorage.getItem("vej_theme")) {
+        applyTheme(e.matches ? "dark" : "light");
+      }
+    });
   }
 
   renderBooks();
