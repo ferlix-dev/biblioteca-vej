@@ -48,12 +48,22 @@ def load_existing_records():
             records.append(data)
     return records
 
-def check_duplicates(titulo, autor, existing_records):
+def check_duplicates(prop, existing_records):
     matches = []
+    titulo = prop.get("titulo", "")
+    autor = prop.get("autor", "")
+    volumen = prop.get("volumen")
+    saga = normalize_text(prop.get("saga", ""))
+
     norm_tit = normalize_text(titulo)
+    nums_tit = set(re.findall(r"\b\d+\b", titulo))
+
     for rec in existing_records:
         rec_tit = rec.get("titulo", "")
         rec_aut = rec.get("autor", "")
+        rec_vol = rec.get("volumen")
+        rec_saga = normalize_text(rec.get("saga", ""))
+
         if isinstance(rec_aut, list):
             rec_aut = ", ".join(str(x) for x in rec_aut if x)
         else:
@@ -62,6 +72,15 @@ def check_duplicates(titulo, autor, existing_records):
         norm_rec_tit = normalize_text(rec_tit)
         sim_tit = text_similarity(titulo, rec_tit)
         sim_aut = text_similarity(autor, rec_aut)
+        nums_rec_tit = set(re.findall(r"\b\d+\b", rec_tit))
+
+        # Si ambos tienen volumen/orden especificado y son distintos, NO es duplicado
+        if volumen is not None and rec_vol is not None and str(volumen) != str(rec_vol):
+            continue
+
+        # Si ambos títulos contienen números identificativos (ej: "tomo 1" vs "tomo 2") y difieren, NO es duplicado
+        if nums_tit and nums_rec_tit and nums_tit != nums_rec_tit:
+            continue
 
         # Criterio de duplicado:
         # 1. Título normalizado idéntico
@@ -70,12 +89,18 @@ def check_duplicates(titulo, autor, existing_records):
         is_dup = False
         reasons = []
         if norm_tit == norm_rec_tit and norm_tit:
-            is_dup = True
-            reasons.append("Título idéntico")
-        elif sim_tit >= 0.85:
-            if not autor or not rec_aut or sim_aut >= 0.6:
+            # Si pertenecen a la misma saga pero diferente volumen, no es duplicado
+            if volumen is not None and rec_vol is not None and volumen != rec_vol:
+                is_dup = False
+            else:
                 is_dup = True
-                reasons.append(f"Título muy similar ({int(sim_tit*100)}%)")
+                reasons.append("Título idéntico")
+        elif sim_tit >= 0.85:
+            # Evitar falsos positivos si los números difieren
+            if not (nums_tit and nums_rec_tit and nums_tit != nums_rec_tit):
+                if not autor or not rec_aut or sim_aut >= 0.6:
+                    is_dup = True
+                    reasons.append(f"Título muy similar ({int(sim_tit*100)}%)")
 
         if is_dup:
             matches.append({
@@ -414,7 +439,7 @@ def main():
     discarded_duplicates = []
 
     for prop in proposals:
-        dups = check_duplicates(prop["titulo"], prop.get("autor", ""), existing)
+        dups = check_duplicates(prop, existing)
         if dups and not args.force:
             discarded_duplicates.append({"prop": prop, "duplicates": dups})
         else:
@@ -424,6 +449,8 @@ def main():
                 "_id": "LOTE",
                 "titulo": prop["titulo"],
                 "autor": prop.get("autor", ""),
+                "volumen": prop.get("volumen"),
+                "saga": prop.get("saga", ""),
                 "_kind": "propuesta",
                 "_path": ""
             })

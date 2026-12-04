@@ -70,43 +70,50 @@ Los alias deben asignarse internamente y no deben poder deducirse públicamente.
 ## Hoja de ruta (TO-DO)
 
 ### 1. Integración en WordPress y arquitectura desacoplada
-- [ ] **Embebido ligero (Opción A):** Inyectar el catálogo en una página de WordPress cargando `style.css`, `datos.js` y `app.js` servidos directamente desde GitHub Pages (mantenimiento y versionado centralizado en Git, visualización inmediata en WordPress).
-- [ ] **Conector API WordPress ↔ GitHub (PHP):** Endpoint seguro en WordPress que use un Personal Access Token (PAT) privado para crear Issues y disparar workflows sin que los socios necesiten cuenta en GitHub.
-- [ ] **Identificación contextual del socio:** Aprovechar la sesión activa de WordPress (`wp_get_current_user()`) para registrar automáticamente el alias del socio autenticado en propuestas, reservas y préstamos (evitando campos de texto manuales y suplantaciones).
-- [ ] **Formularios PHP dedicados:** Implementar formularios para procesos clave:
-  - Formulario de alta / propuesta de obra (con categorías oficiales homologadas).
-  - Formulario de solicitud de baja o retirada de ejemplar/propuesta con registro de motivo.
-- [ ] **Acciones contextuales desde la ficha (Micro-modales):** Botones directos en cada tarjeta para actuar con un clic (`Solicitar préstamo`, `Devolver`, `Modificar/Corregir ficha`, `Dar de baja`), prellenando identificadores y enviando la acción vía AJAX al backend de WordPress.
-- [ ] **Control de permisos por rol:** Mostrar u ocultar acciones según el perfil de WordPress (público / socio autenticado / moderador o bibliotecario).
+- [x] **Simulación de interfaz y permisos por rol:** Barra superior interactiva con adaptación en tiempo real según el rol (`Socio` con acceso lector, `Moderador` con gestión de estados/adquisiciones y `Admin` con acceso total).
+- [x] **Formularios emergentes contextuales:** Modales integrados para operaciones clave:
+  - Formulario de propuesta de obra con campos homologados.
+  - Formulario de solicitud de préstamo (desplegando ejemplares disponibles).
+  - Formulario de devolución (desplegando ejemplares prestados).
+  - Formulario de cambio de estado y asignación de prioridad (`alta`, `media`, `baja`).
+  - Formulario de adquisición a catálogo con autocompletado por ISBN.
+  - Formulario de solicitud de baja con registro de motivo.
+- [ ] **Embebido en producción:** Inyectar el catálogo en una página de WordPress cargando `style.css`, `datos.js` y `app.js` servidos directamente desde GitHub Pages.
+- [ ] **Conector API WordPress ↔ GitHub (PHP):** Endpoint seguro en WordPress que use un Personal Access Token (PAT) privado para crear Issues y disparar workflows de fondo sin que los socios requieran cuenta en GitHub.
+- [ ] **Identificación contextual del socio:** Aprovechar la sesión activa de WordPress (`wp_get_current_user()`) para registrar automáticamente el alias del socio autenticado.
 
 ### 2. Revisión de formato, diseño y maquetación de página
-- [ ] **Revisión específica del formato de página:** Adaptabilidad del diseño actual (`style.css` y estructura de `web/index.html`) para integrarse de forma limpia dentro del contenedor y la maquetación del tema de WordPress (ancho, márgenes, tipografías y paleta de colores de la asociación).
-- [ ] **Componentes modales y overlays:** Diseñar ventanas modales ligeras e integradas para las acciones sobre fichas (confirmar devolución, solicitar préstamo, edición rápida) compatibles tanto en versión web independiente como dentro de WordPress.
-- [ ] **Optimización móvil (Responsive):** Revisar la navegación por pestañas, filtros y tarjetas en pantallas móviles dentro de la plantilla del CMS.
+- [x] **Identidad visual editorial:** Logotipo oficial de *Valorín*, tipografía de corte literario (*EB Garamond*), portadas oficiales y paleta de colores corporativa.
+- [x] **Componentes modales y overlays responsive:** Ventanas modales ligeras con cierre por teclado (`Esc`), clic exterior y adaptación completa a pantallas táctiles y móviles.
+- [ ] **Ajuste fino dentro del tema WordPress:** Validación final de márgenes y contenedor al embeber dentro del theme activo de la web de la asociación.
 
 ### 3. Ciclo de vida y transición a catálogo
-- [ ] **Paso de Propuesta a Adquisición:** Flujo guiado o automatizado para que, al marcar una propuesta como `adquirida`, se genere automáticamente su ficha bibliográfica oficial (`catalogo/BIB-XXXX.md`) y su primer ejemplar físico (`ejemplares/EJ-XXXX.md`).
-- [ ] **Gestión de estados desde la interfaz:** Botones de administración para moderadores para cambiar el estado de las propuestas (`pendiente` → `en_revisión` → `adquirida` / `rechazada`).
-- [ ] **Flujo de bajas y descatalogados:** Soporte para baja lógica (`retirada`, `perdida`, `descatalogada`) conservando la trazabilidad de los identificadores históricos.
+- [x] **Paso de Propuesta a Adquisición:** Script `scripts/adquirir_propuesta.py` con validación estricta de consistencia (solo propuestas en estado `aceptada` pueden ser incorporadas al catálogo, generando automáticamente `BIB-XXXX.md` y `EJ-XXXX.md`).
+- [x] **Gestión de estados y escala de prioridades:** Sistema de cambio de estado (`pendiente` → `en_revision` → `aceptada` / `aplazada` / `rechazada`) con asignación obligatoria de prioridad de compra (`🔥 Alta`, `⚡ Media`, `⏳ Baja`).
+- [x] **Automatización por GitHub Actions:** Workflow `.github/workflows/procesar-operaciones.yml` y procesador `scripts/procesar_operaciones.py` para tramitar de forma desatendida préstamos, devoluciones, estados y adquisiciones.
+- [ ] **Flujo de bajas y descatalogados:** Tramitación automatizada de la baja lógica (`retirada`, `perdida`, `descatalogada`) conservando la trazabilidad de los identificadores históricos.
 
 ### 4. Fichas navegables y experiencia de usuario
-- [ ] **Vista de detalle por obra (Deep Linking):** Que cada ficha y propuesta tenga su propia URL o modal interactivo (ej. `#obra/BIB-0001` o `#propuesta/PROP-0015`) para poder compartir enlaces directos por WhatsApp o redes.
-- [ ] **Ficha técnica expandida:** Mostrar portada (si existe imagen adjunta), sinopsis, saga completa, orden de lectura y disponibilidad en tiempo real.
-- [ ] **Navegación cruzada:** Poder hacer clic en un autor o en una saga para ver inmediatamente todos los libros relacionados disponibles en la biblioteca.
+- [x] **Vista de detalle por obra (Deep Linking):** Cada ficha y propuesta cuenta con su propio identificador en la URL (ej. `#obra/BIB-0001` o `#propuesta/PROP-0001`) con botón para copiar enlace directo para compartir por WhatsApp o redes.
+- [x] **Ficha técnica expandida y múltiples ejemplares:** Desglose completo de metadatos, sinopsis editorial, saga y visualización en tiempo real de los $N$ ejemplares físicos vinculados a cada obra (`EJ-XXXX`) con su ubicación y disponibilidad.
+- [x] **Detección y descarte inteligente de duplicados:** Comprobación automática por título normalizado y similitud contra propuestas y catálogo antes de registrar nuevas sugerencias.
+- [ ] **Navegación cruzada:** Filtro instantáneo al hacer clic en el nombre de un autor o en una saga para ver todas sus obras en la biblioteca.
 
 ### 5. Carga y exportación masiva
 - [x] **Exportación a Excel:** Descarga completa en `.xlsx` (3 pestañas) y por sección respetando filtros activos.
 - [x] **Carga por archivo Excel / CSV:** Posibilidad de adjuntar un archivo `.xlsx` o `.csv` en el Issue para procesar decenas de propuestas en bloque.
 
-### 6. Participación de los socios (Comunidad)
-- [ ] **Votación de propuestas ("Quiero leerlo"):** Sistema de votos o reacciones para que los socios apoyen las propuestas existentes, generando un ranking de las obras más demandadas para orientar las compras de la asociación.
-- [ ] **Sugerencias y comentarios:** Enlace directo desde cada ficha a un hilo de discusión en GitHub para dejar reseñas o comentarios de lectura.
+### 6. Participación de los socios y dinamización (Iniciativas)
+- [x] **Roadmap de Próximas Iniciativas:** Pestaña web `🚀 Próximas iniciativas` y documento `INICIATIVAS.md` con las líneas maestras de **Ludoteca**, **Club de Lectura** y **Cineclub / Videoclub**.
+- [ ] **Votación de propuestas ("Quiero leerlo"):** Sistema de votos o reacciones para que los socios apoyen las propuestas existentes, orientando las adquisiciones de la junta.
+- [ ] **Sugerencias y comentarios:** Enlace directo desde cada ficha a un hilo de debate o club de lectura.
 
 ### 7. Gestión física y operativa de préstamos
-- [ ] **Sistema de reserva / Lista de espera:** Permitir que un socio solicite un ejemplar que ya está prestado mediante un alias público.
-- [ ] **Generador de etiquetas con QR:** Script o vista web para imprimir etiquetas con código QR para pegar en el lomo de los libros físicos (`EJ-XXXX`), enlazando directamente a su ficha digital.
-- [ ] **Control de plazos de préstamo:** Alertas visuales en la web para ejemplares que lleven más de N días prestados.
+- [x] **Historial y control de préstamos:** Registro correlativo de préstamos (`PRE-XXXX`) en `prestamos/prestamos.yml`, actualización de estado de ejemplares y trazabilidad mediante alias públicos de socio.
+- [ ] **Sistema de reserva / Lista de espera:** Permitir que un socio reserve un ejemplar actualmente prestado.
+- [ ] **Generador de etiquetas con QR:** Script o vista para imprimir etiquetas con código QR para pegar en el lomo de los libros (`EJ-XXXX`).
+- [ ] **Control de plazos de préstamo:** Alertas visuales en la web para ejemplares que superen el periodo máximo acordado.
 
 ### 8. Enriquecimiento de datos
-- [ ] **Autocompletado por ISBN:** Conectar un script con APIs abiertas (como *Open Library* o *Google Books*) para que, al meter un ISBN, se rellenen solos la portada, número de páginas, editorial y año de publicación.
-- [ ] **Panel de estadísticas comunitarias:** Gráficos sencillos en la web con los géneros más leídos, autores con más presencia y volumen de lecturas acumulado.
+- [x] **Autocompletado y enriquecimiento por ISBN:** Módulo `scripts/enriquecer_isbn.py` con soporte automático para ISBN-10 e ISBN-13, obtención de sinopsis editorial oficial, portadas en alta resolución, editorial, páginas y año mediante la Red de Librerías de España, Open Library y Wikipedia en español.
+- [ ] **Panel de estadísticas comunitarias:** Gráficos en la web con los géneros más leídos, autores con más presencia y volumen de préstamos.

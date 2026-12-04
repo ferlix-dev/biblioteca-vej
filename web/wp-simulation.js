@@ -96,18 +96,18 @@
       <div class="wp-groups-container">
         <!-- GRUPO PÚBLICO / SOCIOS (Izquierda) -->
         <div class="wp-group public-group">
-          <span class="wp-group-label">👥 Público / Socios (Acceso libre):</span>
+          <span class="wp-group-label">👥 Socios (Acciones de lector):</span>
           <div class="wp-group-buttons">
             <button class="btn-wp-form" id="btn-open-form-propuesta">✨ Proponer obra</button>
             <button class="btn-wp-form" id="btn-open-form-prestamo">📖 Solicitar préstamo</button>
-            <button class="btn-wp-form" id="btn-open-form-devolucion">🔄 Registrar devolución</button>
           </div>
         </div>
 
         <!-- GRUPO ADMINISTRACIÓN / MODERACIÓN (Derecha) -->
         <div class="wp-group admin-group">
-          <span class="wp-group-label">🛡️ Administración / Moderadores (Solo gestores):</span>
+          <span class="wp-group-label">🛡️ Moderadores y Gestores:</span>
           <div class="wp-group-buttons">
+            <button class="btn-wp-form" id="btn-open-form-devolucion" style="background:#0891b2;">🔄 Registrar devolución</button>
             <button class="btn-wp-form" id="btn-open-form-estado" style="background:#0284c7;">🔄 Cambiar estado</button>
             <button class="btn-wp-form" id="btn-open-form-adquirir" style="background:#15803d;">🛒 Adquirir a Catálogo</button>
             <button class="btn-wp-form btn-wp-baja" id="btn-open-form-baja">🗑 Solicitar baja</button>
@@ -129,6 +129,7 @@
   // Aplicar control de visibilidad según el rol activo
   function applyPermissionsToToolbar() {
     const adminGroup = document.querySelector(".wp-group.admin-group");
+    const btnDevolucion = document.getElementById("btn-open-form-devolucion");
     const btnEstado = document.getElementById("btn-open-form-estado");
     const btnAdquirir = document.getElementById("btn-open-form-adquirir");
     const btnBaja = document.getElementById("btn-open-form-baja");
@@ -136,23 +137,25 @@
 
     if (tobeBadge) {
       const rolText = activeRole === "admin" ? "🛡️ Rol activo: Administrador (Acceso total)" :
-                      activeRole === "moderador" ? "⚖️ Rol activo: Moderador (Gestión de catálogo y estados)" :
+                      activeRole === "moderador" ? "⚖️ Rol activo: Moderador (Gestión de catálogo, devoluciones y estados)" :
                       "👤 Rol activo: Socio (Acceso lector a préstamos y propuestas)";
       tobeBadge.innerHTML = `🎯 Simulación WP: <strong>${rolText}</strong>`;
     }
 
     if (activeRole === "socio") {
-      // Socio normal: solo ve los 3 botones públicos de la izquierda
+      // Socio normal: solo ve los 2 botones públicos de la izquierda (Proponer y Pedir Préstamo)
       if (adminGroup) adminGroup.style.display = "none";
     } else if (activeRole === "moderador") {
-      // Moderador: ve los 3 botones públicos + Cambiar Estado + Adquirir (Baja oculta)
+      // Moderador: ve botones de socio + Devolución + Cambiar Estado + Adquirir (Baja reservada a admin)
       if (adminGroup) adminGroup.style.display = "flex";
+      if (btnDevolucion) btnDevolucion.style.display = "inline-flex";
       if (btnEstado) btnEstado.style.display = "inline-flex";
       if (btnAdquirir) btnAdquirir.style.display = "inline-flex";
       if (btnBaja) btnBaja.style.display = "none";
     } else if (activeRole === "admin") {
       // Admin: ve absolutamente todo
       if (adminGroup) adminGroup.style.display = "flex";
+      if (btnDevolucion) btnDevolucion.style.display = "inline-flex";
       if (btnEstado) btnEstado.style.display = "inline-flex";
       if (btnAdquirir) btnAdquirir.style.display = "inline-flex";
       if (btnBaja) btnBaja.style.display = "inline-flex";
@@ -703,9 +706,10 @@
     }, 400);
   }
 
-  // Asignar eventos de apertura a los botones de la barra de herramientas
+  // Asignar eventos de apertura a los botones de la barra de herramientas y pie de página
   function bindToolbarEvents() {
     document.getElementById("btn-open-form-propuesta")?.addEventListener("click", renderFormPropuesta);
+    document.getElementById("btn-proponer-bottom")?.addEventListener("click", renderFormPropuesta);
     document.getElementById("btn-open-form-estado")?.addEventListener("click", renderFormEstado);
     document.getElementById("btn-open-form-adquirir")?.addEventListener("click", renderFormAdquirir);
     document.getElementById("btn-open-form-baja")?.addEventListener("click", renderFormBaja);

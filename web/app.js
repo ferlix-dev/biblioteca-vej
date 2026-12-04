@@ -442,7 +442,10 @@
 
   const metaRepo = (document.querySelector('meta[name="github-repository"]') || {}).content;
   const repo = (metaRepo && !metaRepo.includes("USUARIO")) ? metaRepo : "ferlix-dev/biblioteca-vej";
-  if(repo){$("github-link").href=`https://github.com/${repo}`;$("issue-link").href=`https://github.com/${repo}/issues/new?template=proponer-obra.yml`;}
+  if(repo){
+    if($("github-link")) $("github-link").href=`https://github.com/${repo}`;
+    if($("issue-link")) $("issue-link").href=`https://github.com/${repo}/issues/new?template=proponer-obra.yml`;
+  }
 
   renderBooks();
   renderProposals();
