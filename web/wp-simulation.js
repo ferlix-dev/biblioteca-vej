@@ -241,10 +241,10 @@
   // =========================================================================
   function renderFormAdquirir() {
     const data = getData();
-    const propPendientes = (data.propuestas || []).filter(p => p.estado !== "adquirida");
-    const opciones = propPendientes.length 
-      ? propPendientes.map(p => `<option value="${p.id}">[${p.id}] ${p.titulo} - ${p.autor} (${p.categoria} · ${p.estado})</option>`).join("")
-      : '<option value="" disabled selected>No hay propuestas pendientes por incorporar</option>';
+    const propAceptadas = (data.propuestas || []).filter(p => p.estado === "aceptada");
+    const opciones = propAceptadas.length 
+      ? propAceptadas.map(p => `<option value="${p.id}">[${p.id}] ${p.titulo} - ${p.autor} (${p.categoria} · estado: aceptada)</option>`).join("")
+      : '<option value="" disabled selected>No hay propuestas en estado "Aceptada" pendientes de compra</option>';
 
     const html = `
       <form id="wp-form-adquirir">
@@ -497,6 +497,15 @@
   // 4. Formulario de Registrar Devolución
   // =========================================================================
   function renderFormDevolucion() {
+    const data = getData();
+    const ejemplaresPrestados = (data.ejemplares || []).filter(c => 
+      c.estado && c.estado.toLowerCase().includes("prestado")
+    );
+
+    const opcionesDev = ejemplaresPrestados.length
+      ? ejemplaresPrestados.map(c => `<option value="${c.id}">[${c.id}] ${c.titulo} (Prestado a ${c.alias || 'socio'})</option>`).join("")
+      : '<option value="" disabled selected>No hay ejemplares actualmente registrados como prestados</option>';
+
     const html = `
       <form id="wp-form-devolucion">
         <div class="wp-form-group">
@@ -505,16 +514,18 @@
         </div>
 
         <div class="wp-form-group">
-          <label for="wp-dev-ejemplar">Código de ejemplar devuelto <span class="required">*</span></label>
-          <input type="text" id="wp-dev-ejemplar" placeholder="Ej. EJ-0001" required>
+          <label for="wp-dev-ejemplar">Ejemplar devuelto <span class="required">*</span></label>
+          <select id="wp-dev-ejemplar" required ${ejemplaresPrestados.length === 0 ? 'disabled' : ''}>
+            ${opcionesDev}
+          </select>
         </div>
 
         <div class="wp-form-group">
           <label for="wp-dev-estado">Estado físico al recibir</label>
           <select id="wp-dev-estado">
-            <option value="perfecto">En perfecto estado</option>
-            <option value="leve_desgaste">Leve desgaste habitual de lectura</option>
-            <option value="desperfectos">Con desperfectos (requiere revisión)</option>
+            <option value="bueno">En buen estado</option>
+            <option value="desgaste_normal">Leve desgaste habitual de lectura</option>
+            <option value="danado">Con desperfectos (requiere revisión)</option>
           </select>
         </div>
 

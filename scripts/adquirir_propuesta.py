@@ -22,7 +22,7 @@ def siguiente_id(carpeta, prefijo):
             max_id = max(max_id, int(m.group(1)))
     return f"{prefijo}-{max_id + 1:04d}"
 
-def adquirir_propuesta(propuesta_id, isbn="", ubicacion="Estantería General"):
+def adquirir_propuesta(propuesta_id, isbn="", ubicacion="Estantería General", forzar=False):
     prop_path = PROPUESTAS_DIR / f"{propuesta_id}.md"
     if not prop_path.exists():
         raise FileNotFoundError(f"No existe la propuesta {prop_path}")
@@ -34,6 +34,10 @@ def adquirir_propuesta(propuesta_id, isbn="", ubicacion="Estantería General"):
 
     prop_data = yaml.safe_load(match.group(1)) or {}
     notas = (match.group(2) or "").strip()
+
+    estado_actual = str(prop_data.get("estado", "")).lower()
+    if estado_actual != "aceptada" and not forzar:
+        raise ValueError(f"Consistencia: La propuesta {propuesta_id} está en estado '{estado_actual}'. Solo se pueden incorporar al catálogo propuestas con estado 'aceptada'. Use --force para omitir esta validación.")
 
     # 1. Enriquecer por ISBN si se facilita
     isbn_clean = limpiar_isbn(isbn)
@@ -145,11 +149,14 @@ Ejemplar número 1 incorporado a la colección.
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Uso: python scripts/adquirir_propuesta.py <PROP-XXXX> [ISBN] [Ubicación]")
+        print("Uso: python scripts/adquirir_propuesta.py <PROP-XXXX> [ISBN] [Ubicación] [--force]")
         sys.exit(1)
 
-    prop_arg = sys.argv[1].upper()
-    isbn_arg = sys.argv[2] if len(sys.argv) > 2 else ""
-    ubic_arg = sys.argv[3] if len(sys.argv) > 3 else "Estantería General"
+    args = [a for a in sys.argv[1:] if a != "--force"]
+    forzar = "--force" in sys.argv
 
-    adquirir_propuesta(prop_arg, isbn_arg, ubic_arg)
+    prop_arg = args[0].upper()
+    isbn_arg = args[1] if len(args) > 1 else ""
+    ubic_arg = args[2] if len(args) > 2 else "Estantería General"
+
+    adquirir_propuesta(prop_arg, isbn_arg, ubic_arg, forzar=forzar)

@@ -159,6 +159,7 @@
     const hasImg = Boolean(item.imagen);
     const tags = [...(item.generos || []), ...(item.tematicas || [])];
     const isBook = type === "libro";
+    const bookCopies = isBook ? (data.ejemplares || []).filter(c => c.bibliografico === item.id) : [];
 
     const content = `
       <div class="modal-header ${hasImg ? 'has-image' : ''}" style="background:${coverBg}">
@@ -179,9 +180,19 @@
           ${isBook && item.editorial ? `<div><strong>Editorial:</strong> ${esc(item.editorial)}</div>` : ''}
           ${isBook && item.anio ? `<div><strong>Año:</strong> ${esc(item.anio)}</div>` : ''}
           ${isBook && item.isbn ? `<div><strong>ISBN:</strong> ${esc(item.isbn)}</div>` : ''}
+          ${isBook ? `<div><strong>Ejemplares físicos:</strong> ${bookCopies.length} (${bookCopies.filter(c => c.estado === 'Disponible').length} disponibles)</div>` : ''}
           ${!isBook && item.tipo ? `<div><strong>Tipo:</strong> ${esc(item.tipo)}</div>` : ''}
           ${!isBook && item.prioridad ? `<div><strong>Prioridad:</strong> ${esc(item.prioridad)}</div>` : ''}
         </div>
+
+        ${isBook && bookCopies.length ? `
+          <div style="margin-top:16px; padding:12px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
+            <strong style="font-size:13px; color:#1e293b; display:block; margin-bottom:8px;">📦 Ejemplares de esta obra en biblioteca:</strong>
+            <ul style="margin:0; padding-left:18px; font-size:13px; color:#334155; line-height:1.6;">
+              ${bookCopies.map(c => `<li><strong>${esc(c.id)}</strong>: ${esc(c.ubicacion || 'General')} — <span class="badge ${statusClass(c.estado)}">${esc(c.estado)}</span>${c.alias ? ` <em>(prestado a ${esc(c.alias)})</em>` : ''}</li>`).join("")}
+            </ul>
+          </div>
+        ` : ''}
 
         ${tags.length ? `
           <div class="modal-tags">
