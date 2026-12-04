@@ -5,5 +5,5 @@ prestamos:
   socio_alias: Socio 07 (Autenticado en WordPress)
   fecha_prestamo: '2026-12-04'
   fecha_devolucion_prevista: '2027-01-03'
-  fecha_devolucion: null
-  estado: activo
+  fecha_devolucion: '2026-12-04'
+  estado: devuelto
