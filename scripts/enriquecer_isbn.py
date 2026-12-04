@@ -236,6 +236,78 @@ def buscar_datos_por_isbn(isbn, titulo_hint="", autor_hint=""):
 
     return datos
 
+def buscar_isbns_por_titulo_autor(titulo, autor=""):
+    """
+    Busca posibles ISBNs consultando todostuslibros.com y Open Library.
+    Prioriza ediciones en español de librerías de España.
+    """
+    if not titulo:
+        return []
+
+    isbns = []
+    # 1. Búsqueda en todostuslibros.com (catálogo oficial de librerías de España)
+    try:
+        q = f"{titulo} {autor}".strip()
+        url = f"https://www.todostuslibros.com/busquedas?keyword={urllib.parse.quote(q)}"
+        req = urllib.request.Request(url, headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+            # Buscar links tipo /libros/titulo_978-84-XXXXX-X
+            links = re.findall(r"/libros/[^_\"]+_(\d{3}-\d+-\d+-\d+-\d+|\d{10,13})", html)
+            for l in links:
+                clean = limpiar_isbn(l)
+                if clean and clean not in isbns:
+                    isbns.append(clean)
+    except Exception:
+        pass
+
+    # 2. Respaldo en Open Library Search API
+    if len(isbns) < 3:
+        try:
+            q = f"{titulo} {autor}".strip()
+            url = f"https://openlibrary.org/search.json?q={urllib.parse.quote(q)}&fields=title,isbn&limit=5"
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                for doc in data.get("docs", []):
+                    for raw_isbn in doc.get("isbn", [])[:5]:
+                        clean = limpiar_isbn(raw_isbn)
+                        if clean and clean not in isbns:
+                            isbns.append(clean)
+        except Exception:
+            pass
+
+    return isbns
+
+def buscar_datos_por_titulo_autor(titulo, autor=""):
+    """
+    Identifica una obra por título y autor buscando su ISBN y recuperando
+    sus metadatos editoriales oficiales (portada, sinopsis, editorial, etc.).
+    """
+    candidatos_isbn = buscar_isbns_por_titulo_autor(titulo, autor)
+    for isbn in candidatos_isbn[:4]:
+        datos = buscar_datos_por_isbn(isbn, titulo_hint=titulo, autor_hint=autor)
+        if datos and (datos.get("portada") or datos.get("sinopsis")):
+            return datos
+
+    # Si ningún ISBN devolvió portada/sinopsis pero tenemos Wikipedia:
+    sinopsis_wiki = consultar_wikipedia_es(titulo, autor)
+    if sinopsis_wiki:
+        return {
+            "fuente": "Wikipedia en español",
+            "titulo": titulo,
+            "autor": [autor] if autor else [],
+            "editorial": "",
+            "anio_publicacion": None,
+            "paginas": None,
+            "saga": "",
+            "isbn": candidatos_isbn[0] if candidatos_isbn else "",
+            "portada": "",
+            "sinopsis": sinopsis_wiki
+        }
+
+    return None
+
 if __name__ == "__main__":
     import sys
     test_isbn = sys.argv[1] if len(sys.argv) > 1 else "9788411403542"

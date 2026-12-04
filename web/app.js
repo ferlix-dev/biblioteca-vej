@@ -182,9 +182,10 @@
           <div><strong>Categoría:</strong> ${esc(item.categoria)}</div>
           <div><strong>Estado:</strong> <span class="badge ${statusClass(item.estado)}">${esc(statusLabel(item.estado))}</span></div>
           ${item.saga ? `<div><strong>Saga:</strong> ${esc(item.saga)}${item.volumen ? ` (Vol. ${esc(item.volumen)})` : ''}</div>` : ''}
-          ${isBook && item.editorial ? `<div><strong>Editorial:</strong> ${esc(item.editorial)}</div>` : ''}
-          ${isBook && item.anio ? `<div><strong>Año:</strong> ${esc(item.anio)}</div>` : ''}
-          ${isBook && item.isbn ? `<div><strong>ISBN:</strong> ${esc(item.isbn)}</div>` : ''}
+          ${item.editorial ? `<div><strong>Editorial:</strong> ${esc(item.editorial)}</div>` : ''}
+          ${item.anio ? `<div><strong>Año:</strong> ${esc(item.anio)}</div>` : ''}
+          ${item.isbn ? `<div><strong>ISBN:</strong> ${esc(item.isbn)}</div>` : ''}
+          ${item.paginas ? `<div><strong>Páginas:</strong> ${esc(item.paginas)}</div>` : ''}
           ${isBook ? `<div><strong>Ejemplares físicos:</strong> ${bookCopies.length} (${bookCopies.filter(c => c.estado === 'Disponible').length} disponibles)</div>` : ''}
           ${!isBook && item.tipo ? `<div><strong>Tipo:</strong> ${esc(item.tipo)}</div>` : ''}
           ${!isBook && item.prioridad ? `<div><strong>Prioridad:</strong> <span class="badge-prio prio-${esc(item.prioridad)}">${esc(item.prioridad === 'alta' ? '🔥 Alta' : item.prioridad === 'media' ? '⚡ Media' : item.prioridad === 'baja' ? '⏳ Baja' : 'Sin valorar')}</span></div>` : ''}
@@ -206,10 +207,17 @@
           </div>
         ` : ''}
 
-        ${(item.sinopsis || item.motivo) ? `
+        ${item.sinopsis ? `
           <div class="modal-notes">
-            <h4>${isBook ? 'Sinopsis / Reseña' : 'Motivo de la propuesta'}</h4>
-            <p>${esc(item.sinopsis || item.motivo)}</p>
+            <h4>📖 Sinopsis oficial</h4>
+            <p>${esc(item.sinopsis)}</p>
+          </div>
+        ` : ''}
+
+        ${(!isBook && item.motivo && item.motivo !== item.sinopsis) ? `
+          <div class="modal-notes" style="margin-top:12px; border-left:3px solid #6366f1; padding-left:12px; background:#f8fafc;">
+            <h4 style="color:#4338ca; margin-bottom:4px;">💡 Motivo de la propuesta</h4>
+            <p style="margin:0;">${esc(item.motivo)}</p>
           </div>
         ` : ''}
 

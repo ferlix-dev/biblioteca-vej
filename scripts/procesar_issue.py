@@ -373,6 +373,40 @@ def create_proposal_file(prop_data, prop_id, propuesto_por, fecha_propuesta):
     prop_data["categoria"] = cat_oficial
     gens, tems = inferir_generos_y_tematicas(prop_data)
 
+    # Enriquecimiento automático opcional por ISBN o Título + Autor
+    isbn_ref = prop_data.get("isbn_referencia") or ""
+    imagen_portada = prop_data.get("imagen") or ""
+    sinopsis_oficial = prop_data.get("sinopsis") or ""
+    editorial_val = prop_data.get("editorial") or ""
+    anio_val = prop_data.get("anio_publicacion") or None
+    paginas_val = prop_data.get("paginas") or None
+
+    try:
+        from enriquecer_isbn import buscar_datos_por_isbn, buscar_datos_por_titulo_autor
+        datos_meta = None
+        if isbn_ref:
+            datos_meta = buscar_datos_por_isbn(isbn_ref, prop_data.get("titulo", ""), autores[0])
+        if not datos_meta:
+            datos_meta = buscar_datos_por_titulo_autor(prop_data.get("titulo", ""), autores[0])
+
+        if datos_meta:
+            if not isbn_ref and datos_meta.get("isbn"):
+                isbn_ref = datos_meta["isbn"]
+            if not imagen_portada and datos_meta.get("portada"):
+                imagen_portada = datos_meta["portada"]
+            if not sinopsis_oficial and datos_meta.get("sinopsis"):
+                sinopsis_oficial = datos_meta["sinopsis"]
+            if not editorial_val and datos_meta.get("editorial"):
+                editorial_val = datos_meta["editorial"]
+            if not anio_val and datos_meta.get("anio_publicacion"):
+                anio_val = datos_meta["anio_publicacion"]
+            if not paginas_val and datos_meta.get("paginas"):
+                paginas_val = datos_meta["paginas"]
+            if not prop_data.get("saga") and datos_meta.get("saga"):
+                prop_data["saga"] = datos_meta["saga"]
+    except Exception as exc:
+        print(f"Aviso: no se pudo autoenriquecer '{prop_data.get('titulo')}': {exc}")
+
     frontmatter = {
         "id": prop_id,
         "titulo": str(prop_data.get("titulo", "")),
@@ -390,7 +424,12 @@ def create_proposal_file(prop_data, prop_id, propuesto_por, fecha_propuesta):
         "fecha_propuesta": str(fecha_propuesta),
         "prioridad": "sin_valorar",
         "estado": "pendiente",
-        "isbn_referencia": prop_data.get("isbn_referencia") or ""
+        "isbn_referencia": isbn_ref,
+        "editorial": editorial_val,
+        "anio_publicacion": anio_val,
+        "paginas": paginas_val,
+        "imagen": imagen_portada,
+        "sinopsis": sinopsis_oficial
     }
 
     yaml_str = yaml.safe_dump(frontmatter, allow_unicode=True, sort_keys=False).strip()

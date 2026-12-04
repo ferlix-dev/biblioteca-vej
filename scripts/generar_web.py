@@ -66,6 +66,11 @@ payload = {
         "saga": p.get("saga", ""), "volumen": p.get("volumen"),
         "estado": p.get("estado", "pendiente"), "prioridad": p.get("prioridad", "sin_valorar"),
         "tipo": p.get("tipo_documento", ""), "motivo": re.sub(r"(?m)^#+\s.*$", "", p["_notes"]).strip()[:800],
+        "sinopsis": p.get("sinopsis", ""),
+        "isbn": p.get("isbn_referencia", ""),
+        "editorial": p.get("editorial", ""),
+        "anio": p.get("anio_publicacion", ""),
+        "paginas": p.get("paginas", ""),
         "generos": p.get("generos") if isinstance(p.get("generos"), list) else [],
         "tematicas": p.get("tematicas") if isinstance(p.get("tematicas"), list) else [],
         "imagen": p.get("imagen", "")

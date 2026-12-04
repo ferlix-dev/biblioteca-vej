@@ -1,0 +1,56 @@
+name: Enriquecer propuestas de libros
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Ejecutar una vez al día a las 03:00 UTC para revisar si hay libros nuevos o datos disponibles
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      max_proposals:
+        description: 'Número máximo de propuestas a procesar (vacío para todas)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: enriquecer-propuestas
+  cancel-in-progress: false
+
+jobs:
+  enriquecer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Ejecutar enriquecimiento
+        run: |
+          MAX_ARG=""
+          if [ -n "${{ github.event.inputs.max_proposals }}" ]; then
+            MAX_ARG="--max ${{ github.event.inputs.max_proposals }}"
+          fi
+          python scripts/enriquecer_propuestas.py $MAX_ARG
+
+      - name: Hacer commit de las propuestas enriquecidas y datos web
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add propuestas/ web/datos.js
+          if git diff --staged --quiet; then
+            echo "No hay propuestas enriquecidas nuevas."
+          else
+            git commit -m "chore(propuestas): enriquecer propuestas con ISBN, portadas y sinopsis oficiales"
+            git push origin main
+          fi
